@@ -2,11 +2,10 @@
 <html lang="ja">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>YuJitsu ThumbnailMaker Pro v2.9</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- 日本語フォント一式（レゲエOne・はちまるポップ・Noto Serif JP 追加済み） -->
-    <link href="https://fonts.googleapis.com/css2?family=Corporate+Logo+Rounded:wght@700&family=Dela+Gothic+One&family=DotGothic16&family=Hachi+Maru+Pop&family=Kaisei+Tokumin:wght@700&family=Kiwi+Maru:wght@500&family=M+PLUS+Rounded+1c:wght@800&family=Mochiy+Pop+P+One&family=Noto+Serif+JP:wght@700;900&family=Potta+One&family=Reggae+One&family=RocknRoll+One&family=Yusei+Magic&family=Zen+Maru+Gothic:wght@900&display=swap" rel="stylesheet">
+    <!-- 日本語フォント一式 -->
+    <link href="https://fonts.googleapis.com/css2?family=Corporate+Logo+Rounded:wght@700&family=Dela+Gothic+One&family=DotGothic16&family=Kaisei+Tokumin:wght@700&family=Kiwi+Maru:wght@500&family=M+PLUS+Rounded+1c:wght@800&family=Mochiy+Pop+P+One&family=Potta+One&family=Reggae+One&family=RocknRoll+One&family=Yusei+Magic&family=Zen+Maru+Gothic:wght@900&display=swap" rel="stylesheet">
     <style>
         body { background-color: #0d1117; color: #c9d1d9; font-family: sans-serif; overflow: hidden; }
         .panel { background: #161b22; border: 1px solid #30363d; border-radius: 0.5rem; }
@@ -46,15 +45,18 @@
             
             <!-- ① レイヤー追加 ＆ レイヤー一覧（並び替えボタン付き） -->
             <div class="space-y-2 border-b border-[#30363d] pb-3 bg-[#010409] p-2.5 rounded border border-[#30363d]" id="layerAddSection">
-                <label class="text-xs font-bold text-[#79c0ff]">➕ レイヤー追加</label>
+                <label class="text-xs font-bold text-[#79c0ff]">➕ レイヤー追加 ＆ 拡張ツール</label>
                 <div class="grid grid-cols-2 gap-1.5" id="layerAddButtonsGrid">
-                    <button id="addTextBtn" class="btn-action bg-blue-900/40 text-blue-300">📝 文字追加</button>
-                    <button id="addShapeBtn" class="btn-action bg-green-900/40 text-green-300">🔷 図形追加</button>
                     <label id="addSubImgLabel" class="btn-action bg-purple-900/40 text-purple-300 cursor-pointer text-center block">
                         🖼️ サブ画像
                         <input type="file" id="subFileInput" accept="image/*" class="hidden">
                     </label>
-                    <button id="addMosaicBtn" class="btn-action bg-yellow-900/40 text-yellow-300">🟩 モザイク</button>
+                    <button id="openTplStudioBtn" class="btn-action bg-amber-900/40 text-amber-300 border-amber-600/60">🎨 テンプレ一括 (10種)</button>
+                    <button id="addFocusLinesBtn" class="btn-action bg-yellow-900/40 text-yellow-200 border-yellow-600/60">⚡ 集中線を追加</button>
+                    <button id="addSpeechBubbleBtn" class="btn-action bg-emerald-900/40 text-emerald-300 border-emerald-600/60">💬 吹き出しを追加</button>
+                    <button id="openTranslateModalBtn" class="btn-action bg-sky-900/40 text-sky-300 border-sky-600/60">🌐 テキスト翻訳</button>
+                    <button id="startYujitsuGame1Btn" class="btn-action bg-pink-900/40 text-pink-300 border-pink-600/60">🎮 ゲーム開始 (🦖版)</button>
+                    <button id="startYujitsuGame2Btn" class="btn-action bg-indigo-900/50 text-indigo-200 border-indigo-500/70 col-span-2">🎮2 ゲーム開始 (🐴馬力版・表/裏)</button>
                 </div>
 
                 <!-- プラグインから追加されたカスタムUIボタン/ファイル配置エリア -->
@@ -154,6 +156,12 @@
                     <input type="range" id="layerOpacityRange" min="0" max="100" value="100" class="w-full">
                 </div>
 
+                <!-- ↔️ テキスト・画像用 左右反転／上下反転コントロール -->
+                <div id="shmlFlipControls" class="grid grid-cols-2 gap-1.5 mt-1.5 hidden">
+                    <button id="shmlBtnFlipH" class="btn-toggle font-bold">↔️ 左右反転</button>
+                    <button id="shmlBtnFlipV" class="btn-toggle font-bold">↕️ 上下反転</button>
+                </div>
+
                 <div class="grid grid-cols-2 gap-2">
                     <div>
                         <span class="text-[10px] text-gray-400">回転 [傾き度合い]</span>
@@ -190,10 +198,7 @@
                                 <option value="'Kiwi Maru', serif">キウイマルフ</option>
                                 <option value="'Yusei Magic', sans-serif">油性マジック風</option>
                                 <option value="'RocknRoll One', sans-serif">ロックンロール</option>
-                                <option value="'Reggae One', sans-serif">レゲエOne（ホラー・勢い）</option>
-                                <option value="'Hachi Maru Pop', cursive">はちまるポップ（かわいい手書き）</option>
                                 <option value="'Kaisei Tokumin', serif">勝星明朝 (和風)</option>
-                                <option value="'Noto Serif JP', serif">Noto Serif JP（明朝体）</option>
                                 <option value="sans-serif">標準ゴシック体</option>
                                 <option value="serif">標準明朝体</option>
                             </select>
@@ -365,15 +370,138 @@
                     </div>
                 </div>
 
-            </div>
-
-            <!-- 🐍☕🐘 プラグインのスクリプト実行ログターミナル -->
-            <div id="pluginScriptConsole" class="hidden bg-[#010409] p-2.5 rounded border border-yellow-500/50 space-y-1.5">
-                <div class="flex justify-between items-center">
-                    <span class="text-[10px] font-bold text-yellow-400">💻 .shml スクリプト実行ターミナル (Python/Java/PHP)</span>
-                    <button id="clearScriptLogBtn" class="text-[9px] text-gray-400 hover:text-white">クリア</button>
+                <!-- E. 💎 ルビ（●頂点）の数コントロール（図形・モザイク共通） -->
+                <div id="rubyCountInspector" class="space-y-2.5 bg-[#161b22] p-2.5 rounded border border-emerald-400/80 mt-2 hidden">
+                    <div class="flex justify-between items-center border-b border-emerald-400/30 pb-1">
+                        <span class="text-[11px] font-extrabold text-emerald-300">💎 ルビ（●頂点）の数コントロール</span>
+                        <span id="rcCurrentCountBadge" class="text-[11px] font-extrabold px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-500/50">4個</span>
+                    </div>
+                    <div class="bg-[#0d1117] p-2 rounded border border-[#30363d] space-y-1.5">
+                        <div class="flex justify-between items-center">
+                            <span class="text-[10px] font-bold text-gray-200">● ルビ頂点の数 (3〜24個)</span>
+                            <span id="rcSliderVal" class="text-xs font-extrabold text-emerald-400">4</span>
+                        </div>
+                        <input type="range" id="rcNodeCountSlider" min="3" max="24" value="4" class="w-full cursor-pointer">
+                        <div class="flex justify-between text-[9px] text-gray-500">
+                            <span>3(三角)</span>
+                            <span>6(六角)</span>
+                            <span>12(多角)</span>
+                            <span>24(超細密)</span>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <span class="text-[10px] text-gray-400">頂点の配置パターン</span>
+                            <select id="rcPatternMode" class="input-ui">
+                                <option value="polygon">多角形・楕円リング</option>
+                                <option value="star">星・ギザギザ交互</option>
+                            </select>
+                        </div>
+                        <div>
+                            <span class="text-[10px] text-gray-400">ギザギザ凹み <span id="rcInnerRatioVal" class="text-emerald-300 font-bold">50</span>%</span>
+                            <input type="range" id="rcInnerRatio" min="15" max="95" value="50" class="w-full">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-1.5 pt-1">
+                        <button id="rcSubdivideBtn" class="bg-emerald-900/60 hover:bg-emerald-800 text-emerald-200 border border-emerald-500/50 text-[10px] py-1 px-2 rounded font-bold cursor-pointer">
+                            ➕ 今の形に＋1個追加
+                        </button>
+                        <button id="rcRemoveLastBtn" class="bg-rose-950/60 hover:bg-rose-900 text-rose-200 border border-rose-500/50 text-[10px] py-1 px-2 rounded font-bold cursor-pointer">
+                            ➖ 頂点を－1個減らす
+                        </button>
+                    </div>
                 </div>
-                <pre id="pluginScriptOutput" class="text-[10px] font-mono text-emerald-300 bg-black p-2 rounded max-h-32 overflow-y-auto whitespace-pre-wrap"></pre>
+
+                <!-- F. ⚡ 集中線専用プロパティ -->
+                <div id="focusLineInspector" class="space-y-2 bg-[#161b22] p-2.5 rounded border border-amber-500/60 mt-2 hidden">
+                    <div class="flex justify-between items-center border-b border-amber-500/30 pb-1">
+                        <span class="text-[11px] font-bold text-amber-300">⚡ 集中線プロパティ (中心ドラッグで移動)</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <span class="text-[10px] text-gray-400">集中線の色</span>
+                            <input type="color" id="flColor" value="#ffffff" class="w-full h-6 rounded cursor-pointer">
+                        </div>
+                        <div>
+                            <span class="text-[10px] text-gray-400">太さ <span id="flThicknessVal" class="text-amber-300 font-bold">8</span></span>
+                            <input type="range" id="flThickness" min="1" max="30" value="8" class="w-full">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <span class="text-[10px] text-gray-400">密度(本数) <span id="flDensityVal" class="text-amber-300 font-bold">80</span>本</span>
+                            <input type="range" id="flDensity" min="20" max="200" value="80" class="w-full">
+                        </div>
+                        <div>
+                            <span class="text-[10px] text-gray-400">長さ(余白) <span id="flLengthVal" class="text-amber-300 font-bold">260</span></span>
+                            <input type="range" id="flLength" min="80" max="580" value="260" class="w-full">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- G. 💬 吹き出し専用プロパティ -->
+                <div id="speechBubbleInspector" class="space-y-2 bg-[#161b22] p-2.5 rounded border border-emerald-500/60 mt-2 hidden">
+                    <div class="flex justify-between items-center border-b border-emerald-500/30 pb-1">
+                        <span class="text-[11px] font-bold text-emerald-300">💬 吹き出しプロパティ (緑●ドラッグで変形)</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <span class="text-[10px] text-gray-400">吹き出しタイプ</span>
+                            <select id="sbStyle" class="input-ui">
+                                <option value="round">角丸（定番）</option>
+                                <option value="oval">楕円（まる）</option>
+                                <option value="rect">四角（テロップ）</option>
+                                <option value="cloud">もくもく（心の声）</option>
+                                <option value="spike">ギザギザ（叫び）</option>
+                            </select>
+                        </div>
+                        <div>
+                            <span class="text-[10px] text-gray-400">しっぽの位置</span>
+                            <select id="sbTail" class="input-ui">
+                                <option value="bottom-left">左下</option>
+                                <option value="bottom-center">下（中央）</option>
+                                <option value="bottom-right">右下</option>
+                                <option value="top-left">左上</option>
+                                <option value="top-center">上（中央）</option>
+                                <option value="top-right">右上</option>
+                                <option value="left">左</option>
+                                <option value="right">右</option>
+                                <option value="none">しっぽ無し</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <span class="text-[10px] text-gray-400">横幅 (W) <span id="sbWVal" class="text-emerald-300 font-bold">460</span></span>
+                            <input type="range" id="sbW" min="100" max="1150" value="460" class="w-full">
+                        </div>
+                        <div>
+                            <span class="text-[10px] text-gray-400">縦幅 (H) <span id="sbHVal" class="text-emerald-300 font-bold">240</span></span>
+                            <input type="range" id="sbH" min="60" max="680" value="240" class="w-full">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <span class="text-[10px] text-gray-400">塗りつぶし色</span>
+                            <input type="color" id="sbFill" value="#ffffff" class="w-full h-6 rounded cursor-pointer">
+                        </div>
+                        <div>
+                            <span class="text-[10px] text-gray-400">枠線の色</span>
+                            <input type="color" id="sbStroke" value="#000000" class="w-full h-6 rounded cursor-pointer">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2 items-center">
+                        <div>
+                            <span class="text-[10px] text-gray-400">枠線の太さ <span id="sbLineVal" class="text-emerald-300 font-bold">8</span>px</span>
+                            <input type="range" id="sbLine" min="0" max="24" value="8" class="w-full">
+                        </div>
+                        <label class="flex items-center gap-1.5 text-[11px] text-gray-200 cursor-pointer pt-3">
+                            <input type="checkbox" id="sbShadow" checked class="accent-emerald-500">
+                            <span>影をつける</span>
+                        </label>
+                    </div>
+                </div>
+
             </div>
 
         </div>
@@ -390,6 +518,130 @@
 
     <!-- [html] ブロック注入先コンテナ -->
     <div id="shmlHtmlInjectContainer"></div>
+
+    <!-- 🎨 ゆ実・王道サムネテンプレ集（全10種）モーダル -->
+    <div id="yujitsuTplModal" style="display:none; position:fixed; inset:0; z-index:9999; background:rgba(0,0,0,0.82); align-items:center; justify-content:center; padding:16px;">
+      <div style="background:#161b22; border:2px solid #f59e0b; border-radius:16px; max-width:640px; width:100%; max-height:88vh; display:flex; flex-direction:column; color:#fff; box-shadow:0 20px 50px rgba(0,0,0,0.75); font-family:sans-serif; overflow:hidden;">
+        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #30363d; padding:16px 20px; background:#0d1117;">
+          <span style="font-size:16px; font-weight:900; color:#fcd34d;">🎨 ゆ実・王道サムネテンプレ集（全10種）</span>
+          <button id="tplModalClose" style="background:#161b22; color:#9ca3af; border:1px solid #30363d; border-radius:8px; width:30px; height:30px; font-weight:bold; cursor:pointer;">✕</button>
+        </div>
+        <div style="padding:14px 20px; overflow-y:auto; display:flex; flex-direction:column; gap:9px;">
+          <p style="font-size:12px; color:#9ca3af; margin:0 0 4px 0;">
+            作りたい構図をクリックするとレイヤーが一括生成されます！生成後に文字を書き換えてスクショや立ち絵を置くだけ(ᐛ)9
+          </p>
+          <button id="tplRun4Split" style="text-align:left; background:#0d1117; border:1px solid #30363d; border-radius:10px; padding:11px 14px; cursor:pointer; color:#fff;">
+            <div style="font-size:13px; font-weight:800; color:#fde047;">1. 🟦🟥🟩🟨 4分割比較まとめ（王道）</div>
+            <div style="font-size:11px; color:#9ca3af;">4枠スクショ＋4色見出し帯＋下段ドデカタイトル</div>
+          </button>
+          <button id="tplRun2Vs" style="text-align:left; background:#0d1117; border:1px solid #30363d; border-radius:10px; padding:11px 14px; cursor:pointer; color:#fff;">
+            <div style="font-size:13px; font-weight:800; color:#38bdf8;">2. ⚡ 左右2分割 VS・比較構図</div>
+            <div style="font-size:11px; color:#9ca3af;">左右対決・検証・極端な2択比較サムネ向け</div>
+          </button>
+          <button id="tplRunKaisetsu" style="text-align:left; background:#0d1117; border:1px solid #30363d; border-radius:10px; padding:11px 14px; cursor:pointer; color:#fff;">
+            <div style="font-size:13px; font-weight:800; color:#34d399;">3. 📢 ゆっくり解説・衝撃トピック</div>
+            <div style="font-size:11px; color:#9ca3af;">上部赤フック帯＋右デカ文字2段＋左立ち絵スペース</div>
+          </button>
+          <button id="tplRunChaban" style="text-align:left; background:#0d1117; border:1px solid #30363d; border-radius:10px; padding:11px 14px; cursor:pointer; color:#fff;">
+            <div style="font-size:13px; font-weight:800; color:#fb7185;">4. 🎬 茶番劇・事件発生構図</div>
+            <div style="font-size:11px; color:#9ca3af;">上下シネマ黒帯＋上部状況テロップ＋中央セリフ大</div>
+          </button>
+          <button id="tplRunTop3" style="text-align:left; background:#0d1117; border:1px solid #30363d; border-radius:10px; padding:11px 14px; cursor:pointer; color:#fff;">
+            <div style="font-size:13px; font-weight:800; color:#facc15;">5. 🏆 ランキング TOP3 発表構図</div>
+            <div style="font-size:11px; color:#9ca3af;">3枠並べ（3位・2位・1位）＋上部ゴールドタイトル帯</div>
+          </button>
+          <button id="tplRunBeforeAfter" style="text-align:left; background:#0d1117; border:1px solid #30363d; border-radius:10px; padding:11px 14px; cursor:pointer; color:#fff;">
+            <div style="font-size:13px; font-weight:800; color:#a78bfa;">6. 🔍 ビフォー・アフター（進化・改造）</div>
+            <div style="font-size:11px; color:#9ca3af;">左「改造前」→ 中央巨大矢印 → 右「改造後」</div>
+          </button>
+          <button id="tplRunBreaking" style="text-align:left; background:#0d1117; border:1px solid #30363d; border-radius:10px; padding:11px 14px; cursor:pointer; color:#fff;">
+            <div style="font-size:13px; font-weight:800; color:#f87171;">7. 🚨 緊急速報・悲報ニュース風</div>
+            <div style="font-size:11px; color:#9ca3af;">右上「速報」赤バッジ＋下部ニュース風テロップ帯</div>
+          </button>
+          <button id="tplRunModIntro" style="text-align:left; background:#0d1117; border:1px solid #30363d; border-radius:10px; padding:11px 14px; cursor:pointer; color:#fff;">
+            <div style="font-size:13px; font-weight:800; color:#4ade80;">8. 🎮 マイクラ・神MOD／配布ワールド紹介</div>
+            <div style="font-size:11px; color:#9ca3af;">左上斜めリボン＋中央ドデカタイトル＋下部サブ帯</div>
+          </button>
+          <button id="tplRunTsukkomi" style="text-align:left; background:#0d1117; border:1px solid #30363d; border-radius:10px; padding:11px 14px; cursor:pointer; color:#fff;">
+            <div style="font-size:13px; font-weight:800; color:#f472b6;">9. 💬 掛け合い漫才・全力ツッコミ構図</div>
+            <div style="font-size:11px; color:#9ca3af;">左右キャラ配置用余白＋中央斜めデカツッコミ文字</div>
+          </button>
+          <button id="tplRunQuiz" style="text-align:left; background:#0d1117; border:1px solid #30363d; border-radius:10px; padding:11px 14px; cursor:pointer; color:#fff;">
+            <div style="font-size:13px; font-weight:800; color:#22d3ee;">10. ❓ クイズ・検証結果発表（正解はどれ？）</div>
+            <div style="font-size:11px; color:#9ca3af;">上部疑問テロップ＋中央巨大「？」＋下部煽り帯</div>
+          </button>
+        </div>
+        <div style="padding:12px 20px; border-top:1px solid #30363d; background:#0d1117; display:flex; align-items:center; justify-content:space-between;">
+          <label style="display:flex; align-items:center; gap:6px; font-size:12px; color:#d1d5db; cursor:pointer;">
+            <input type="checkbox" id="tplClearChk" checked>
+            <span>生成前に今のレイヤーをリセットする</span>
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <!-- 🌐 ゆ実・サムネ文字一発翻訳プラグイン モーダル -->
+    <div id="yujitsuTranslateModal" style="display:none; position:fixed; inset:0; z-index:9999; background:rgba(0,0,0,0.82); align-items:center; justify-content:center; padding:16px;">
+      <div style="background:#161b22; border:2px solid #38bdf8; border-radius:16px; max-width:540px; width:100%; display:flex; flex-direction:column; color:#fff; box-shadow:0 20px 50px rgba(0,0,0,0.75); font-family:sans-serif; overflow:hidden;">
+        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #30363d; padding:14px 18px; background:#0d1117;">
+          <span style="font-size:15px; font-weight:900; color:#7dd3fc;">🌐 ゆ実・サムネ文字一発翻訳プラグイン</span>
+          <button id="trModalClose" style="background:#161b22; color:#9ca3af; border:1px solid #30363d; border-radius:8px; width:30px; height:30px; font-weight:bold; cursor:pointer;">✕</button>
+        </div>
+        <div style="padding:16px 18px; display:flex; flex-direction:column; gap:12px;">
+          <div style="display:grid; grid-template-columns:1fr auto 1fr; gap:8px; align-items:center; background:#0d1117; padding:10px; border-radius:10px; border:1px solid #30363d;">
+            <div>
+              <div style="font-size:10px; color:#9ca3af; margin-bottom:3px;">翻訳元の言語</div>
+              <select id="trSourceLang" class="input-ui" style="width:100%;">
+                <option value="auto">自動判定 (Auto)</option>
+                <option value="ja" selected>日本語 (Japanese)</option>
+                <option value="en">英語 (English)</option>
+                <option value="ko">韓国語 (Korean)</option>
+                <option value="zh-CN">中国語・簡体 (Chinese)</option>
+                <option value="zh-TW">中国語・繁体 (Taiwan)</option>
+                <option value="es">スペイン語 (Spanish)</option>
+              </select>
+            </div>
+            <div style="font-size:16px; color:#38bdf8; font-weight:bold; padding-top:12px;">➔</div>
+            <div>
+              <div style="font-size:10px; color:#9ca3af; margin-bottom:3px;">翻訳先の言語</div>
+              <select id="trTargetLang" class="input-ui" style="width:100%;">
+                <option value="en" selected>英語 (English)</option>
+                <option value="ja">日本語 (Japanese)</option>
+                <option value="ko">韓国語 (Korean)</option>
+                <option value="zh-CN">中国語・簡体 (Chinese)</option>
+                <option value="zh-TW">中国語・繁体 (Taiwan)</option>
+                <option value="es">スペイン語 (Spanish)</option>
+                <option value="fr">フランス語 (French)</option>
+                <option value="de">ドイツ語 (German)</option>
+                <option value="ru">ロシア語 (Russian)</option>
+              </select>
+            </div>
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+            <button id="trSelectedLayerBtn" style="background:#0284c7; color:#fff; border:none; border-radius:8px; padding:10px; font-size:12px; font-weight:800; cursor:pointer;">
+              ✨ 選択中の文字レイヤーを翻訳
+            </button>
+            <button id="trAllLayersBtn" style="background:#059669; color:#fff; border:none; border-radius:8px; padding:10px; font-size:12px; font-weight:800; cursor:pointer;">
+              🌍 全テキストレイヤーを一括翻訳
+            </button>
+          </div>
+          <div style="background:#0d1117; padding:12px; border-radius:10px; border:1px solid #30363d; display:flex; flex-direction:column; gap:8px;">
+            <div style="font-size:11px; font-weight:bold; color:#cbd5e1;">📝 テキストを直接入力して翻訳・新規追加</div>
+            <textarea id="trInputBox" rows="2" placeholder="翻訳したい文字を入力（選択中のレイヤー文字が自動で入ります）" class="input-ui" style="width:100%; resize:none;"></textarea>
+            <div style="display:flex; gap:8px;">
+              <button id="trPreviewBtn" style="flex:1; background:#1e293b; color:#38bdf8; border:1px solid #38bdf8; border-radius:6px; padding:6px; font-size:11px; font-weight:bold; cursor:pointer;">
+                🔄 翻訳プレビュー実行
+              </button>
+              <button id="trAddNewLayerBtn" style="flex:1; background:#7c3aed; color:#fff; border:none; border-radius:6px; padding:6px; font-size:11px; font-weight:bold; cursor:pointer;">
+                ➕ 翻訳結果を新規レイヤー追加
+              </button>
+            </div>
+            <textarea id="trOutputBox" rows="2" readonly placeholder="ここに翻訳結果が表示されます" class="input-ui" style="width:100%; resize:none; background:#161b22; color:#fde047; font-weight:bold;"></textarea>
+          </div>
+          <div id="trStatusMsg" style="font-size:11px; color:#38bdf8; text-align:center; min-height:16px;"></div>
+        </div>
+      </div>
+    </div>
 
     <!-- 🔒 A+L キー同時押しで出現する隠し開発者ページモーダル -->
     <div id="secretDevModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
@@ -417,9 +669,9 @@
                     <h3 class="text-sm font-bold text-[#79c0ff] border-b border-[#30363d] pb-1">📖 .shml 独自スクリプト言語の書き方</h3>
                     <div class="bg-[#010409] p-3 rounded border border-[#30363d] font-mono text-[11px] space-y-1.5 text-gray-200">
                         <div><span class="text-gray-500"># コメント</span> : 先頭に <code class="text-emerald-300">#</code> を書くとメモ（無視）になります</div>
-                        <div><span class="text-yellow-300">_</span> / <span class="text-yellow-300">__</span> : <code class="text-yellow-300">_</code>（1つ）でブロック区切り、<code class="text-yellow-300">__</code>（2つ）でスクリプト終了</div>
-                        <div><span class="text-pink-300">~ (複数行指定)</span> : <code>("1~5")</code> や <code>(*"元の文字","10~25")-("新文字")</code> のように行範囲を複数指定可能！</div>
-                        <div><span class="text-purple-300">[change]</span> : <code>*</code>(置き換え) / <code>+</code>(追加: <code>{button}</code>, <code>{file}</code>) / <code>=</code>(消去) / <code>/</code>(移動)</div>
+                        <div><span class="text-pink-300">~ (複数行指定)</span> : <code>("1~5")</code> や <code>(*"元の文字","1~999")-("新文字")</code> のように行範囲を複数指定可能！</div>
+                        <div><span class="text-purple-300">[change]</span> : 画面上のUI要素（ボタン・ラベル等）を安全に変更 (<code>*</code>置換 / <code>+</code>UI追加: <code>{button}</code>, <code>{file}</code> / <code>=</code>非表示 / <code>/</code>移動)</div>
+                        <div><span class="text-cyan-300">[idchange]</span> : HTML/CSS/JSソースコード全体を直接書き換えて再構築！ (<code>*</code>コード置換: ID・変数・タグも可 / <code>+</code>行追加 / <code>=</code>コード消去 / <code>/</code>行移動)</div>
                         <div><span class="text-blue-300">対応プログラミング言語ブロック</span> :
                             <code class="text-yellow-300">[javascript]</code> /
                             <code class="text-emerald-300">[python]</code> /
@@ -441,21 +693,14 @@
         </div>
     </div>
 
-    <!-- カスタム通知メッセージ -->
-    <div id="toastMsg" class="fixed bottom-4 left-1/2 -translate-x-1/2 bg-emerald-900/95 border border-emerald-400 text-white px-4 py-2 rounded-lg text-xs font-bold shadow-xl hidden z-50 transition-opacity"></div>
-
 <script>
-    function showToast(msg) {
-        const el = document.getElementById('toastMsg');
-        el.textContent = msg;
-        el.classList.remove('hidden');
-        clearTimeout(el._timer);
-        el._timer = setTimeout(() => el.classList.add('hidden'), 3000);
-    }
-
     const SAMPLE_SHML_TEXT = [
+        '[idchange]',
+        '# ~ でソースコード全体の行複数指定＆ID/コード直接書き換え！',
+        '("Pro v2.9",*"1~50")-("Pro v2.9 Custom")',
+        '_',
         '[change]',
-        '# ~ で行複数指定もOK！',
+        '# 画面上のUIボタン名変更や新ボタン追加',
         '("図形追加",*"1~200")-("ルビ図形追加")',
         '(+"追加する行")-("🔺 三角を追加","{button}")-{button}:<triangle>',
         '_',
@@ -500,7 +745,17 @@
 
     document.getElementById('sampleShmlPreview').textContent = SAMPLE_SHML_TEXT;
 
-    const INITIAL_BASE_HTML = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+    // 現在の完全なHTMLソースコードを保持（[idchange]ブロックでコード全体を直接書き換えるため）
+    let currentFullSourceCode = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+    const INITIAL_BASE_HTML = currentFullSourceCode;
+
+    // [idchange] でソースコード全体が書き換えられた際に、ページ全体を再構築して即時反映する関数
+    function applyModifiedSourceCode(newHtmlSource) {
+        currentFullSourceCode = newHtmlSource;
+        document.open();
+        document.write(newHtmlSource);
+        document.close();
+    }
 
     const canvas = document.getElementById('mainCanvas');
     const ctx = canvas.getContext('2d');
@@ -612,18 +867,28 @@
     };
 
     document.getElementById('copySampleShmlBtn').onclick = () => {
-        const ta = document.createElement('textarea');
-        ta.value = SAMPLE_SHML_TEXT;
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand('copy');
-        ta.remove();
-        showToast('サンプルの .shml 独自スクリプトをコピーしました！');
+        navigator.clipboard.writeText(SAMPLE_SHML_TEXT).then(() => {
+            showToastNotification('サンプルの .shml 独自スクリプトをクリップボードにコピーしました！');
+        });
     };
 
     document.getElementById('clearScriptLogBtn').onclick = () => {
         document.getElementById('pluginScriptOutput').textContent = '';
     };
+
+    // トースト通知ヘルパー
+    function showToastNotification(message, isError = false) {
+        const toast = document.createElement('div');
+        toast.className = `fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-lg text-xs font-bold shadow-xl border transition-opacity duration-300 ${
+            isError ? 'bg-red-950/95 text-red-200 border-red-500' : 'bg-emerald-950/95 text-emerald-200 border-emerald-500'
+        }`;
+        toast.textContent = message;
+        document.body.appendChild(toast);
+        setTimeout(() => {
+            toast.style.opacity = '0';
+            setTimeout(() => toast.remove(), 300);
+        }, 3000);
+    }
 
     function logPluginConsole(text) {
         const consoleBox = document.getElementById('pluginScriptConsole');
@@ -743,7 +1008,7 @@
         container.appendChild(wrapper);
     }
 
-    // --- 🔌 独自スクリプト言語 (.shml) パーサー＆実行エンジン（~ 複数行指定対応） ---
+    // --- 🔌 独自スクリプト言語 (.shml) パーサー＆実行エンジン（コード全体読込＆~複数行指定対応） ---
     function parseLineRangeSpec(specStr) {
         if (!specStr) return null;
         const m = specStr.match(/^(\d+)\s*~\s*(\d+)$/);
@@ -770,6 +1035,8 @@
 
             if (lang === 'change') {
                 parseChangeBlock(body);
+            } else if (lang === 'idchange') {
+                parseIdChangeBlock(body);
             } else if (lang === 'javascript' || lang === 'js') {
                 const code = extractBlockCode(body);
                 if (code) {
@@ -803,6 +1070,125 @@
         return joined;
     }
 
+    // --- 🧬 [idchange] ブロック: HTML/CSS/JSソースコード自体（ID・変数・タグ・行範囲）を直接書き換える ---
+    function parseIdChangeBlock(body) {
+        const lines = body.split('\n');
+        let sourceLines = currentFullSourceCode.split('\n');
+        let isSourceModified = false;
+
+        for (let rawLine of lines) {
+            const line = rawLine.trim();
+            if (!line || line.startsWith('#')) continue;
+
+            // 1. 置き換え (*): ソースコード全体（または ~ 指定行範囲）の文字列・ID・変数名・タグを直接置換
+            const replaceMatch = line.match(/^\(\*?"([^"]+)"(?:,\*?"([^"]*)")?\)\s*-\s*\("([^"]*)"\)/);
+            if (replaceMatch) {
+                const oldText = replaceMatch[1];
+                const rangeInfo = parseLineRangeSpec(replaceMatch[2]);
+                const newText = replaceMatch[3];
+
+                sourceLines = sourceLines.map((srcLine, idx) => {
+                    const lineNum = idx + 1;
+                    if (rangeInfo && (lineNum < rangeInfo.start || lineNum > rangeInfo.end)) {
+                        return srcLine;
+                    }
+                    if (srcLine.includes(oldText)) {
+                        isSourceModified = true;
+                        return srcLine.split(oldText).join(newText);
+                    }
+                    return srcLine;
+                });
+                continue;
+            }
+
+            // 2. 追加 (+): ソースコードの指定行番号・指定文字列の次の行・または末尾に新しいコードを直接挿入
+            const addMatch = line.match(/^\(\+"([^"]*)"\)\s*-\s*\("([^"]*)"\)/);
+            if (addMatch) {
+                const targetSpec = addMatch[1];
+                const insertCode = addMatch[2];
+                const rangeInfo = parseLineRangeSpec(targetSpec);
+
+                if (rangeInfo) {
+                    const insertIdx = Math.min(sourceLines.length, Math.max(0, rangeInfo.end));
+                    sourceLines.splice(insertIdx, 0, insertCode);
+                    isSourceModified = true;
+                } else if (targetSpec) {
+                    const foundIdx = sourceLines.findIndex(l => l.includes(targetSpec));
+                    if (foundIdx !== -1) {
+                        sourceLines.splice(foundIdx + 1, 0, insertCode);
+                        isSourceModified = true;
+                    }
+                } else {
+                    sourceLines.push(insertCode);
+                    isSourceModified = true;
+                }
+                continue;
+            }
+
+            // 3. 消去 (=): ソースコード全体（または ~ 指定行範囲）から一致する文字列を消去
+            const delMatch = line.match(/^\(="([^"]+)"(?:,"([^"]*)")?\)/);
+            if (delMatch) {
+                const targetText = delMatch[1];
+                const rangeInfo = parseLineRangeSpec(delMatch[2]);
+
+                sourceLines = sourceLines.map((srcLine, idx) => {
+                    const lineNum = idx + 1;
+                    if (rangeInfo && (lineNum < rangeInfo.start || lineNum > rangeInfo.end)) {
+                        return srcLine;
+                    }
+                    if (srcLine.includes(targetText)) {
+                        isSourceModified = true;
+                        return srcLine.split(targetText).join('');
+                    }
+                    return srcLine;
+                });
+                continue;
+            }
+
+            // 4. 移動 (/): ソースコード内の指定文字列を含む行を抜き出し、指定行番号または指定文字列の次の行へ移動
+            const moveMatch = line.match(/^\(\/"([^"]+)"(?:,"([^"]*)")?\)\s*-\s*\("([^"]*)"\)/);
+            if (moveMatch) {
+                const moveText = moveMatch[1];
+                const rangeInfo = parseLineRangeSpec(moveMatch[2]);
+                const destText = moveMatch[3];
+
+                const srcIdx = sourceLines.findIndex((srcLine, idx) => {
+                    const lineNum = idx + 1;
+                    if (rangeInfo && (lineNum < rangeInfo.start || lineNum > rangeInfo.end)) return false;
+                    return srcLine.includes(moveText);
+                });
+
+                if (srcIdx !== -1) {
+                    const [movedLine] = sourceLines.splice(srcIdx, 1);
+                    const destRange = parseLineRangeSpec(destText);
+                    if (destRange) {
+                        const targetIdx = Math.min(sourceLines.length, Math.max(0, destRange.end));
+                        sourceLines.splice(targetIdx, 0, movedLine);
+                    } else if (destText) {
+                        const destIdx = sourceLines.findIndex(l => l.includes(destText));
+                        if (destIdx !== -1) {
+                            sourceLines.splice(destIdx + 1, 0, movedLine);
+                        } else {
+                            sourceLines.push(movedLine);
+                        }
+                    } else {
+                        sourceLines.push(movedLine);
+                    }
+                    isSourceModified = true;
+                }
+                continue;
+            }
+        }
+
+        if (isSourceModified) {
+            const updatedCode = sourceLines.join('\n');
+            setTimeout(() => {
+                applyModifiedSourceCode(updatedCode);
+            }, 0);
+        }
+    }
+
+    // --- 🎨 [change] ブロック: 既存のUI要素・ボタン追加・表示テキスト変更 ---
     function parseChangeBlock(body) {
         const lines = body.split('\n');
         for (let rawLine of lines) {
@@ -906,10 +1292,10 @@
         reader.onload = (ev) => {
             try {
                 executeShmlScript(ev.target.result);
-                showToast(`独自スクリプト「${file.name}」を解析・適用しました！`);
+                showToastNotification(`独自スクリプト「${file.name}」を解析・適用しました！`);
             } catch (err) {
                 console.error(err);
-                showToast('スクリプトの解析中にエラーが発生しました: ' + err.message);
+                showToastNotification('スクリプトの解析中にエラーが発生しました: ' + err.message, true);
             }
             e.target.value = '';
         };
@@ -1005,41 +1391,6 @@
         };
         reader.readAsDataURL(file);
         e.target.value = '';
-    };
-
-    document.getElementById('addTextBtn').onclick = () => {
-        const layer = {
-            id: Date.now(), type: 'text', name: `文字 (${layers.filter(l=>l.type==='text').length+1})`,
-            text: "神回！爆速サムネ", x: 640, y: 250, font: "'Corporate Logo Rounded', sans-serif",
-            size: 80, rotation: 0, opacity: 100, align: 'center', curve: 0,
-            isBold: true, isItalic: false, isUnderline: false, isStrike: false,
-            colors: ['#ffee00', '#ff0055'], innerColor: '#000000', innerWidth: 10,
-            outerColor: '#cc0000', outerWidth: 8, shadowColor: '#000000', shadowBlur: 15
-        };
-        layers.push(layer); selectLayer(layer);
-    };
-
-    document.getElementById('addShapeBtn').onclick = () => {
-        const w = 360, h = 180;
-        const layer = {
-            id: Date.now(), type: 'shape', name: `図形 (${layers.filter(l=>l.type==='shape').length+1})`,
-            shapeType: 'rect', x: 640, y: 450, w: w, h: h, rotation: 0, opacity: 100,
-            cornerRound: 0,
-            rubyNodes: createDefaultRubyNodes('rect', w, h),
-            strokeColor: '#ffffff', strokeWidth: 4, colors: ['#00ffff', '#0055ff']
-        };
-        layers.push(layer); selectLayer(layer);
-    };
-
-    document.getElementById('addMosaicBtn').onclick = () => {
-        const w = 300, h = 200;
-        const layer = {
-            id: Date.now(), type: 'mosaic', name: `モザイク (${layers.filter(l=>l.type==='mosaic').length+1})`,
-            shape: 'rect', x: 640, y: 360, w: w, h: h, rotation: 0, opacity: 100, tileSize: 15,
-            cornerRound: 0,
-            rubyNodes: createDefaultRubyNodes('rect', w, h)
-        };
-        layers.push(layer); selectLayer(layer);
     };
 
     // --- 文字装飾トグル処理 ---
@@ -1178,9 +1529,6 @@
         activeLayer.outerWidth = parseInt(document.getElementById('outerWidth').value);
         activeLayer.shadowColor = document.getElementById('shadowColor').value;
         activeLayer.shadowBlur = parseInt(document.getElementById('shadowBlur').value);
-        if (document.fonts) {
-            document.fonts.load(`${activeLayer.isBold ? 'bold ' : ''}${activeLayer.size}px ${activeLayer.font}`).then(() => render()).catch(() => {});
-        }
         render();
     }
     ['textContent', 'fontFamily', 'textSize', 'textAlign', 'textCurve', 'innerColor', 'innerWidth', 'outerColor', 'outerWidth', 'shadowColor', 'shadowBlur'].forEach(id => {
@@ -1853,5 +2201,254 @@
 
     render();
 </script>
-</body>
-</html>
+
+<!-- ========================================================================= -->
+<!-- 🧩 統合プラグインスクリプト群（テンプレ10種・ルビ頂点数・集中線・吹き出し・反転・翻訳・ゲーム1&2） -->
+<!-- ========================================================================= -->
+<script>
+// 1. 🎨 テンプレ一括生成 (全10種)
+(() => {
+  const modal = document.getElementById('yujitsuTplModal');
+  const openModal = () => { if (modal) modal.style.display = 'flex'; };
+  const closeModal = () => { if (modal) modal.style.display = 'none'; };
+
+  let seq = 1;
+  const genId = () => Date.now() + (seq++);
+
+  function drawAllTplFrames() {
+    layers.forEach(layer => {
+      if (!layer || layer.type !== 'tplFrame') return;
+      ctx.save();
+      ctx.globalAlpha = layer.opacity !== undefined ? Math.max(0, Math.min(1, layer.opacity / 100)) : 1.0;
+
+      if (layer.tplKind === 'rectBox') {
+        ctx.fillStyle = layer.fillColor || '#000000';
+        ctx.fillRect(layer.x - layer.w / 2, layer.y - layer.h / 2, layer.w, layer.h);
+        if (layer.strokeWidth > 0) {
+          ctx.strokeStyle = layer.strokeColor || '#000000';
+          ctx.lineWidth = layer.strokeWidth;
+          ctx.strokeRect(layer.x - layer.w / 2, layer.y - layer.h / 2, layer.w, layer.h);
+        }
+      } else if (layer.tplKind === 'split4Grid') {
+        const cols = ['#1d4ed8', '#dc2626', '#15803d', '#0284c7'];
+        const colW = 320;
+        const imgBottomY = 340;
+        const bandTopY = 340;
+        const bandH = 195;
+        const bottomBarY = 535;
+
+        cols.forEach((c, i) => {
+          ctx.fillStyle = c;
+          ctx.fillRect(i * colW, bandTopY, colW, bandH);
+        });
+        ctx.fillStyle = '#09090b';
+        ctx.fillRect(0, bottomBarY, 1280, 720 - bottomBarY);
+
+        ctx.fillStyle = '#000000';
+        for (let i = 1; i < 4; i++) ctx.fillRect(i * colW - 4, 0, 8, bottomBarY);
+        ctx.fillRect(0, imgBottomY - 4, 1280, 8);
+        ctx.fillRect(0, bottomBarY - 4, 1280, 8);
+
+        const labels = ['① スクショA', '② スクショB', '③ スクショC', '④ スクショD'];
+        const bgs = ['rgba(59,130,246,0.22)', 'rgba(239,68,68,0.22)', 'rgba(34,197,94,0.22)', 'rgba(14,165,233,0.22)'];
+        for (let i = 0; i < 4; i++) {
+          ctx.fillStyle = bgs[i];
+          ctx.fillRect(i * colW + 8, 8, colW - 16, imgBottomY - 16);
+          ctx.fillStyle = 'rgba(255,255,255,0.75)';
+          ctx.font = 'bold 22px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(labels[i], i * colW + colW / 2, imgBottomY / 2);
+        }
+      } else if (layer.tplKind === 'vsSplit') {
+        ctx.fillStyle = 'rgba(37, 99, 235, 0.32)';
+        ctx.fillRect(0, 0, 640, 720);
+        ctx.fillStyle = 'rgba(220, 38, 38, 0.32)';
+        ctx.fillRect(640, 0, 640, 720);
+
+        ctx.strokeStyle = '#facc15';
+        ctx.lineWidth = 10;
+        ctx.beginPath(); ctx.moveTo(670, 0); ctx.lineTo(610, 720); ctx.stroke();
+
+        ctx.beginPath(); ctx.arc(640, 340, 62, 0, Math.PI * 2);
+        ctx.fillStyle = '#09090b'; ctx.fill();
+        ctx.lineWidth = 6; ctx.strokeStyle = '#facc15'; ctx.stroke();
+
+        ctx.fillStyle = '#facc15';
+        ctx.font = '900 44px sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('VS', 640, 343);
+      } else if (layer.tplKind === 'top3Grid') {
+        ctx.fillStyle = '#09090b';
+        ctx.fillRect(0, 0, 1280, 130);
+        ctx.fillStyle = '#f59e0b';
+        ctx.fillRect(0, 124, 1280, 8);
+
+        const rankColors = ['#94a3b8', '#facc15', '#d97706'];
+        const colW = 1280 / 3;
+        for (let i = 0; i < 3; i++) {
+          ctx.fillStyle = 'rgba(255,255,255,0.10)';
+          ctx.fillRect(i * colW + 10, 145, colW - 20, 440);
+          ctx.strokeStyle = rankColors[i];
+          ctx.lineWidth = 6;
+          ctx.strokeRect(i * colW + 10, 145, colW - 20, 440);
+
+          ctx.fillStyle = '#111827';
+          ctx.fillRect(i * colW + 10, 595, colW - 20, 110);
+        }
+      } else if (layer.tplKind === 'beforeAfter') {
+        ctx.strokeStyle = '#60a5fa';
+        ctx.lineWidth = 8;
+        ctx.strokeRect(30, 130, 520, 440);
+        ctx.strokeStyle = '#f43f5e';
+        ctx.lineWidth = 8;
+        ctx.strokeRect(730, 130, 520, 440);
+
+        ctx.fillStyle = '#facc15';
+        ctx.strokeStyle = '#000000';
+        ctx.lineWidth = 8;
+        ctx.beginPath();
+        ctx.moveTo(575, 315);
+        ctx.lineTo(655, 315);
+        ctx.lineTo(655, 275);
+        ctx.lineTo(715, 350);
+        ctx.lineTo(655, 425);
+        ctx.lineTo(655, 385);
+        ctx.lineTo(575, 385);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      } else if (layer.tplKind === 'breakingNews') {
+        ctx.fillStyle = '#dc2626';
+        ctx.fillRect(1020, 30, 230, 74);
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 4;
+        ctx.strokeRect(1020, 30, 230, 74);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(40, 520, 1200, 170);
+        ctx.fillStyle = '#dc2626';
+        ctx.fillRect(40, 520, 1200, 48);
+        ctx.strokeStyle = '#000000';
+        ctx.lineWidth = 6;
+        ctx.strokeRect(40, 520, 1200, 170);
+      } else if (layer.tplKind === 'modRibbon') {
+        ctx.save();
+        ctx.translate(140, 140);
+        ctx.rotate(-Math.PI / 4);
+        ctx.fillStyle = '#16a34a';
+        ctx.fillRect(-260, -34, 520, 68);
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 4;
+        ctx.strokeRect(-260, -34, 520, 68);
+        ctx.restore();
+
+        ctx.fillStyle = 'rgba(9, 9, 11, 0.88)';
+        ctx.fillRect(0, 560, 1280, 160);
+        ctx.fillStyle = '#22c55e';
+        ctx.fillRect(0, 556, 1280, 6);
+      }
+
+      ctx.restore();
+    });
+  }
+
+  function addSafeText(opts) {
+    layers.push({
+      id: genId(),
+      type: 'text',
+      name: opts.name || opts.text,
+      text: opts.text,
+      x: opts.x,
+      y: opts.y,
+      font: opts.font || "'Corporate Logo Rounded', sans-serif",
+      size: opts.size || 52,
+      rotation: opts.rotation || 0,
+      opacity: 100,
+      align: 'center',
+      curve: 0,
+      isBold: true,
+      isItalic: false,
+      isUnderline: false,
+      isStrike: false,
+      colors: opts.colors || [opts.color || '#ffffff'],
+      innerColor: opts.innerColor || '#000000',
+      innerWidth: opts.innerWidth !== undefined ? opts.innerWidth : 8,
+      outerColor: opts.outerColor || '#000000',
+      outerWidth: opts.outerWidth !== undefined ? opts.outerWidth : 0,
+      shadowColor: '#000000',
+      shadowBlur: opts.shadowBlur !== undefined ? opts.shadowBlur : 10
+    });
+  }
+
+  function runTemplate(fn) {
+    const chk = document.getElementById('tplClearChk');
+    if (chk && chk.checked) layers.splice(0, layers.length);
+    fn();
+    closeModal();
+    if (layers.length > 0 && typeof selectLayer === 'function') selectLayer(layers[layers.length - 1]);
+    if (typeof render === 'function') render();
+  }
+
+  function create4Split() {
+    layers.push({ id: genId(), type: 'tplFrame', tplKind: 'split4Grid', name: '🧩 4分割フレーム＆色帯ベース', x: 640, y: 360, opacity: 100 });
+    const items = [
+      { t: '項目タイトル1', s1: 'ここに1行目の解説', s2: 'ここに2行目の解説' },
+      { t: '項目タイトル2', s1: 'ここに1行目の解説', s2: 'ここに2行目の解説' },
+      { t: '項目タイトル3', s1: 'ここに1行目の解説', s2: 'ここに2行目の解説' },
+      { t: '項目タイトル4', s1: 'ここに1行目の解説', s2: 'ここに2行目の解説' }
+    ];
+    items.forEach((it, i) => {
+      const cx = 160 + i * 320;
+      addSafeText({ name: `見出し${i+1}`, text: it.t, x: cx, y: 382, size: 38, color: '#ffffff', innerWidth: 7 });
+      addSafeText({ name: `説明${i+1}-1`, text: it.s1, x: cx, y: 445, size: 24, color: '#ffffff', innerWidth: 5 });
+      addSafeText({ name: `説明${i+1}-2`, text: it.s2, x: cx, y: 488, size: 24, color: '#ffffff', innerWidth: 5 });
+    });
+    addSafeText({ name: '🏆 下段メインタイトル', text: '予想外すぎる神建築4選', x: 640, y: 632, size: 100, colors: ['#fef08a', '#f59e0b'], innerColor: '#000000', innerWidth: 12, outerColor: '#ffffff', outerWidth: 4 });
+  }
+
+  function create2Vs() {
+    layers.push({ id: genId(), type: 'tplFrame', tplKind: 'vsSplit', name: '⚡ 2分割VSフレーム', x: 640, y: 360, opacity: 100 });
+    addSafeText({ name: '左タイトル', text: '初心者の発想', x: 320, y: 95, size: 54, color: '#60a5fa', innerWidth: 10 });
+    addSafeText({ name: '右タイトル', text: 'ガチ勢の末路', x: 960, y: 95, size: 54, color: '#f87171', innerWidth: 10 });
+    addSafeText({ name: '下段タイトル', text: 'なぜここまで差がついたのか？', x: 640, y: 635, size: 70, colors: ['#fef08a', '#f59e0b'], innerWidth: 12 });
+  }
+
+  function createKaisetsu() {
+    layers.push({ id: genId(), type: 'tplFrame', tplKind: 'rectBox', name: '🟥 上部フック赤帯', x: 640, y: 65, w: 1280, h: 96, fillColor: '#dc2626', strokeColor: '#000000', strokeWidth: 4, opacity: 100 });
+    addSafeText({ name: '上部フック', text: '【ゆっくり解説】99%が知らない裏設定', x: 640, y: 68, size: 44, color: '#ffffff', innerWidth: 8 });
+    addSafeText({ name: '右デカ文字1', text: '実はアレが', x: 820, y: 290, size: 92, color: '#ffffff', innerWidth: 14 });
+    addSafeText({ name: '右デカ文字2', text: '完全アウトだった', x: 820, y: 445, size: 88, colors: ['#fef08a', '#f59e0b'], innerColor: '#b91c1c', innerWidth: 12, outerColor: '#000000', outerWidth: 6 });
+    addSafeText({ name: '下部補足', text: '※左側に立ち絵を配置して完成！', x: 820, y: 610, size: 32, color: '#e2e8f0', innerWidth: 6 });
+  }
+
+  function createChaban() {
+    layers.push({ id: genId(), type: 'tplFrame', tplKind: 'rectBox', name: '⬛ 上部シネマ黒帯', x: 640, y: 45, w: 1280, h: 90, fillColor: '#000000', strokeWidth: 0, opacity: 92 });
+    layers.push({ id: genId(), type: 'tplFrame', tplKind: 'rectBox', name: '⬛ 下部シネマ黒帯', x: 640, y: 645, w: 1280, h: 150, fillColor: '#000000', strokeWidth: 0, opacity: 92 });
+    addSafeText({ name: '上部状況テロップ', text: '━━ 悲報：拠点が跡形もなく消滅 ━━', x: 640, y: 48, size: 36, color: '#f87171', innerWidth: 4 });
+    addSafeText({ name: 'キャラセリフ大', text: '「おい、これ誰がやったんだ…？」', x: 640, y: 645, size: 60, color: '#ffffff', innerWidth: 10 });
+  }
+
+  function createTop3() {
+    layers.push({ id: genId(), type: 'tplFrame', tplKind: 'top3Grid', name: '🏆 TOP3ランキング枠', x: 640, y: 360, opacity: 100 });
+    addSafeText({ name: 'メインタイトル', text: '歴代最強チート級アイテム TOP3', x: 640, y: 68, size: 64, colors: ['#fef08a', '#f59e0b'], innerWidth: 10 });
+    const cols = [
+      { rank: '🥈 第2位', item: 'アイテム名B', x: 213, c: '#e2e8f0' },
+      { rank: '👑 第1位', item: 'ぶっ壊れ最強A', x: 640, c: '#fde047' },
+      { rank: '🥉 第3位', item: 'アイテム名C', x: 1066, c: '#fdba74' }
+    ];
+    cols.forEach(col => {
+      addSafeText({ name: col.rank, text: col.rank, x: col.x, y: 185, size: 42, color: col.c, innerWidth: 8 });
+      addSafeText({ name: col.item, text: col.item, x: col.x, y: 650, size: 36, color: '#ffffff', innerWidth: 7 });
+    });
+  }
+
+  function createBeforeAfter() {
+    layers.push({ id: genId(), type: 'tplFrame', tplKind: 'beforeAfter', name: '🔍 ビフォーアフター枠', x: 640, y: 360, opacity: 100 });
+    addSafeText({ name: '上見出し', text: '初心者拠点を本気で魔改造した結果…', x: 640, y: 68, size: 56, color: '#ffffff', innerWidth: 10 });
+    addSafeText({ name: 'BEFOREラベル', text: 'BEFORE（改造前）', x: 290, y: 625, size: 40, color: '#60a5fa', innerWidth: 8 });
+    addSafeText({ name: 'AFTERラベル', text: 'AFTER（魔改造後）', x: 990, y: 625, size: 40, color: '#fb7185', innerWidth: 8 });
+  }
+
+  function createBreaking() {
+    layers.push({ id: genId(), type: 'tplFrame', tplKind: 'breakingNews', name: '🚨 緊急速報フレーム', x: 640, y: 360

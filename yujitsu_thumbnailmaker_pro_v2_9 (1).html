@@ -1,0 +1,1984 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <title>YuJitsu ThumbnailMaker Pro v2.9</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 日本語フォント一式 -->
+    <link href="https://fonts.googleapis.com/css2?family=Corporate+Logo+Rounded:wght@700&family=Dela+Gothic+One&family=DotGothic16&family=Kaisei+Tokumin:wght@700&family=Kiwi+Maru:wght@500&family=M+PLUS+Rounded+1c:wght@800&family=Mochiy+Pop+P+One&family=Potta+One&family=Reggae+One&family=RocknRoll+One&family=Yusei+Magic&family=Zen+Maru+Gothic:wght@900&display=swap" rel="stylesheet">
+    <style>
+        body { background-color: #0d1117; color: #c9d1d9; font-family: sans-serif; overflow: hidden; }
+        .panel { background: #161b22; border: 1px solid #30363d; border-radius: 0.5rem; }
+        .input-ui { background: #010409; border: 1px solid #30363d; color: #c9d1d9; border-radius: 0.375rem; padding: 0.25rem 0.5rem; width: 100%; font-size: 0.75rem; }
+        .btn-action { font-size: 0.75rem; padding: 0.375rem 0.5rem; border-radius: 0.375rem; font-weight: bold; border: 1px solid #30363d; cursor: pointer; text-align: center; }
+        .btn-action:hover { background-color: #21262d; border-color: #58a6ff; }
+        .btn-toggle { padding: 0.25rem 0.5rem; border-radius: 0.25rem; font-size: 0.75rem; border: 1px solid #30363d; cursor: pointer; background: #010409; color: #8b949e; }
+        .btn-toggle.active { background: #238636; color: #ffffff; border-color: #2ea043; font-weight: bold; }
+        .layer-item { background: #010409; border: 1px solid #30363d; padding: 0.375rem; border-radius: 0.375rem; cursor: pointer; font-size: 0.75rem; display: flex; justify-content: space-between; align-items: center; }
+        .layer-item.active { border-color: #58a6ff; background: #161b22; }
+    </style>
+</head>
+<body class="h-screen w-screen flex flex-col p-3 gap-3">
+
+    <!-- ヘッダー -->
+    <header class="flex justify-between items-center border-b border-[#30363d] pb-2 flex-none">
+        <div>
+            <h1 class="text-lg font-bold text-[#58a6ff]">YuJitsu ThumbnailMaker <span class="text-xs text-purple-400 font-normal">Pro v2.9</span></h1>
+            <p class="text-[11px] text-gray-400">サブ画像●ルビ拡大縮小・フィルター不透明度・図形＆モザイク●頂点ルビ・テキスト拡大ルビ・.shml対応</p>
+        </div>
+        <div class="flex items-center gap-2">
+            <label class="bg-emerald-900/60 hover:bg-emerald-800 text-emerald-200 border border-emerald-600 text-xs px-3 py-2 rounded font-bold transition cursor-pointer">
+                🔌 プラグイン (.shml) 読込
+                <input type="file" id="shmlFileInput" accept=".shml,.txt" class="hidden">
+            </label>
+            <button id="exportPngBtn" class="bg-[#8957e5] hover:bg-[#9d6cfa] text-white text-xs px-4 py-2 rounded font-bold transition shadow-lg">
+                💾 1280x720 高画質PNG書き出し
+            </button>
+        </div>
+    </header>
+
+    <!-- メインエリア -->
+    <div class="flex-1 flex gap-3 min-h-0">
+        
+        <!-- 左：操作パネル -->
+        <div class="w-96 panel p-3 flex flex-col gap-3 overflow-y-auto flex-none" id="leftControlPanel">
+            
+            <!-- ① レイヤー追加 ＆ レイヤー一覧（並び替えボタン付き） -->
+            <div class="space-y-2 border-b border-[#30363d] pb-3 bg-[#010409] p-2.5 rounded border border-[#30363d]" id="layerAddSection">
+                <label class="text-xs font-bold text-[#79c0ff]">➕ レイヤー追加</label>
+                <div class="grid grid-cols-2 gap-1.5" id="layerAddButtonsGrid">
+                    <button id="addTextBtn" class="btn-action bg-blue-900/40 text-blue-300">📝 文字追加</button>
+                    <label id="addSubImgLabel" class="btn-action bg-purple-900/40 text-purple-300 cursor-pointer text-center block">
+                        🖼️ サブ画像
+                        <input type="file" id="subFileInput" accept="image/*" class="hidden">
+                    </label>
+                    <button id="addShapeBtn" class="btn-action bg-green-900/40 text-green-300">🔷 図形追加</button>
+                    <button id="addMosaicBtn" class="btn-action bg-red-900/40 text-red-300">🟩 モザイク追加</button>
+                </div>
+
+                <!-- プラグインから追加されたカスタムUIボタン/ファイル配置エリア -->
+                <div id="pluginCustomButtonsArea" class="grid grid-cols-2 gap-1.5 empty:hidden pt-1"></div>
+
+                <!-- プラグインスクリプト実行コンソール出力 -->
+                <div id="pluginScriptConsole" class="hidden bg-[#0d1117] border border-emerald-500/40 rounded p-2 text-[11px] font-mono text-emerald-300 max-h-28 overflow-y-auto space-y-1">
+                    <div class="flex justify-between items-center text-[10px] text-gray-400 border-b border-gray-800 pb-0.5">
+                        <span>📟 スクリプト実行コンソール</span>
+                        <button id="clearScriptLogBtn" class="text-gray-500 hover:text-gray-300">クリア</button>
+                    </div>
+                    <div id="pluginScriptOutput" class="whitespace-pre-wrap"></div>
+                </div>
+
+                <div class="pt-2">
+                    <div class="flex justify-between items-center">
+                        <span class="text-[10px] text-gray-400">レイヤー重なり順 (上が前面)</span>
+                        <div class="flex gap-1">
+                            <button id="moveLayerUpBtn" class="bg-gray-800 hover:bg-gray-700 text-white text-[10px] px-2 py-0.5 rounded border border-gray-600">⬆️ 上へ</button>
+                            <button id="moveLayerDownBtn" class="bg-gray-800 hover:bg-gray-700 text-white text-[10px] px-2 py-0.5 rounded border border-gray-600">⬇️ 下へ</button>
+                        </div>
+                    </div>
+                    <div id="layerList" class="space-y-1 mt-1.5 max-h-36 overflow-y-auto"></div>
+                </div>
+            </div>
+
+            <!-- ② 背景＆下地色設定 -->
+            <div class="space-y-2 border-b border-[#30363d] pb-3" id="bgSettingsSection">
+                <label class="text-xs font-bold text-[#79c0ff]">🖼️ 背景 ＆ 下地グラデーション設定</label>
+                <input type="file" id="bgFileInput" accept="image/*" class="input-ui cursor-pointer">
+                
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <span class="text-[10px] text-gray-400">フィルター</span>
+                        <select id="bgFilter" class="input-ui">
+                            <option value="none">ノーマル</option>
+                            <option value="rainbow">🌈 ギラギラ本物レインボー</option>
+                            <option value="glow">輝く (Glow)</option>
+                            <option value="grayscale">白黒 (Monochrome)</option>
+                            <option value="sepia">レトロ (Sepia)</option>
+                            <option value="invert">サイバー (Invert)</option>
+                            <option value="hue">エモい (HueShift)</option>
+                            <option value="vivid">高彩度 (Vivid)</option>
+                            <option value="vintage">フィルム (Vintage)</option>
+                            <option value="cool">クール (Cool)</option>
+                            <option value="warm">ウォーム (Warm)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <span class="text-[10px] text-gray-400">背景回転 [度]</span>
+                        <input type="number" id="bgRotation" value="0" min="-180" max="180" class="input-ui">
+                    </div>
+                </div>
+
+                <!-- ✨ 背景フィルター不透明度（効き具合）スライダー -->
+                <div class="bg-[#010409] p-2 rounded border border-purple-500/40 space-y-1">
+                    <div class="flex justify-between items-center">
+                        <span class="text-[10px] font-bold text-purple-300">✨ フィルター不透明度 (効き具合)</span>
+                        <span id="bgFilterOpacityLabel" class="text-[10px] font-bold text-purple-400">100%</span>
+                    </div>
+                    <input type="range" id="bgFilterOpacity" min="0" max="100" value="100" class="w-full">
+                </div>
+
+                <div class="grid grid-cols-3 gap-2">
+                    <div>
+                        <span class="text-[10px] text-gray-400">背景不透明度 <span id="bgOpacityLabel" class="text-emerald-400 font-bold">100%</span></span>
+                        <input type="range" id="bgOpacity" min="0" max="100" value="100" class="w-full">
+                    </div>
+                    <div>
+                        <span class="text-[10px] text-gray-400">ぼかし 0-20</span>
+                        <input type="range" id="bgBlur" min="0" max="20" value="0" class="w-full">
+                    </div>
+                    <div>
+                        <span class="text-[10px] text-gray-400">明るさ 20-150</span>
+                        <input type="range" id="bgBrightness" min="20" max="150" value="100" class="w-full">
+                    </div>
+                </div>
+
+                <!-- Canva風背景下地グラデーション -->
+                <div class="bg-[#010409] p-2 rounded border border-[#30363d] space-y-1.5">
+                    <span class="text-[10px] font-bold text-gray-300">🎨 下地カラー (Canva風マルチグラデーション)</span>
+                    <div id="bgColorPickers" class="flex flex-wrap gap-1 items-center"></div>
+                    <div class="flex gap-2 pt-1">
+                        <button id="addBgColorBtn" class="bg-gray-800 text-[10px] px-2 py-0.5 rounded border border-gray-600">+ 色を追加</button>
+                        <div class="flex items-center gap-1 flex-1">
+                            <span class="text-[10px] text-gray-400">角度</span>
+                            <input type="range" id="bgGradAngle" min="0" max="360" value="90" class="w-full">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ③ 選択中レイヤーの個別編集エリア -->
+            <div id="inspectorPanel" class="space-y-2 bg-[#010409] p-2.5 rounded border border-[#30363d] hidden">
+                <div class="flex justify-between items-center border-b border-[#30363d] pb-1">
+                    <label id="inspectorTitle" class="text-xs font-bold text-[#79c0ff]">レイヤー編集</label>
+                    <button id="deleteLayerBtn" class="bg-red-900/60 hover:bg-red-800 text-red-200 text-[10px] px-2 py-0.5 rounded border border-red-700">削除</button>
+                </div>
+
+                <!-- 共通プロパティ：レイヤー全体の不透明度 ＆ 回転 -->
+                <div class="bg-[#161b22] p-2 rounded border border-[#30363d] space-y-1">
+                    <div class="flex justify-between items-center">
+                        <span class="text-[10px] font-bold text-emerald-300">👻 レイヤー全体の不透明度</span>
+                        <span id="layerOpacityLabel" class="text-[10px] font-bold text-emerald-400">100%</span>
+                    </div>
+                    <input type="range" id="layerOpacityRange" min="0" max="100" value="100" class="w-full">
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <span class="text-[10px] text-gray-400">回転 [傾き度合い]</span>
+                        <input type="number" id="layerRotation" value="0" min="-180" max="180" class="input-ui">
+                    </div>
+                    <div>
+                        <span class="text-[10px] text-gray-400">回転スライダー</span>
+                        <input type="range" id="layerRotationRange" min="-180" max="180" value="0" class="w-full">
+                    </div>
+                </div>
+
+                <!-- A. テキスト専用プロパティ -->
+                <div id="textInspector" class="space-y-2 hidden">
+                    <div class="bg-[#161b22] p-2 rounded border border-sky-500/40 text-[10px] text-sky-300">
+                        🔍 <strong>テキスト拡大ルビ ON：</strong> キャンバス上の四隅にある<span class="font-bold text-white">水色●ハンドル</span>をドラッグすると文字サイズを自由に拡大・縮小できます！
+                    </div>
+                    <div>
+                        <span class="text-[10px] text-gray-400">テキスト内容</span>
+                        <textarea id="textContent" class="input-ui h-12 text-xs"></textarea>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <span class="text-[10px] text-gray-400">フォント</span>
+                            <select id="fontFamily" class="input-ui">
+                                <option value="'Corporate Logo Rounded', sans-serif">★ コーポレート・ロゴ丸</option>
+                                <option value="'Dela Gothic One', cursive">Dela Gothic (極太インパクト)</option>
+                                <option value="'DotGothic16', sans-serif">ドット絵風 (DotGothic16)</option>
+                                <option value="'Impact', sans-serif">インパクト (Impact)</option>
+                                <option value="'Potta One', cursive">ポップステッキ風 (Potta One)</option>
+                                <option value="'Mochiy Pop P One', sans-serif">もちじポップ (POP)</option>
+                                <option value="'M PLUS Rounded 1c', sans-serif">M PLUS 丸ゴシック</option>
+                                <option value="'Zen Maru Gothic', sans-serif">Zen丸ゴシック</option>
+                                <option value="'Kiwi Maru', serif">キウイマルフ</option>
+                                <option value="'Yusei Magic', sans-serif">油性マジック風</option>
+                                <option value="'RocknRoll One', sans-serif">ロックンロール</option>
+                                <option value="'Kaisei Tokumin', serif">勝星明朝 (和風)</option>
+                                <option value="sans-serif">標準ゴシック体</option>
+                                <option value="serif">標準明朝体</option>
+                            </select>
+                        </div>
+                        <div>
+                            <span class="text-[10px] text-gray-400">文字サイズ</span>
+                            <input type="number" id="textSize" value="70" min="10" max="400" class="input-ui">
+                        </div>
+                    </div>
+
+                    <!-- 文字装飾トグル -->
+                    <div>
+                        <span class="text-[10px] text-gray-400 block mb-1">文字スタイル・装飾</span>
+                        <div class="flex gap-1">
+                            <button id="btnBold" class="btn-toggle flex-1 font-bold">B (太字)</button>
+                            <button id="btnItalic" class="btn-toggle flex-1 italic">I (斜体)</button>
+                            <button id="btnUnderline" class="btn-toggle flex-1 underline">U (下線)</button>
+                            <button id="btnStrike" class="btn-toggle flex-1 line-through">S (消し線)</button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <span class="text-[10px] text-gray-400">配置方法</span>
+                            <select id="textAlign" class="input-ui">
+                                <option value="center">中央揃え</option>
+                                <option value="left">左揃え</option>
+                                <option value="right">右揃え</option>
+                            </select>
+                        </div>
+                        <div>
+                            <span class="text-[10px] text-gray-400">円形カーブ角度 -180~180</span>
+                            <input type="range" id="textCurve" min="-180" max="180" value="0" class="w-full">
+                        </div>
+                    </div>
+
+                    <div class="bg-[#161b22] p-2 rounded border border-[#30363d] space-y-1">
+                        <span class="text-[10px] font-bold text-gray-300">文字色 (単色 / マルチグラデーション)</span>
+                        <div id="textColorPickers" class="flex flex-wrap gap-1 items-center"></div>
+                        <button id="addTextColorBtn" class="bg-gray-800 text-[10px] px-2 py-0.5 rounded border border-gray-600 mt-1">+ 色を追加</button>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2">
+                        <div><span class="text-[10px] text-gray-400">内縁色</span><input type="color" id="innerColor" value="#000000" class="w-full h-5 rounded cursor-pointer"></div>
+                        <div><span class="text-[10px] text-gray-400">内縁太さ</span><input type="number" id="innerWidth" value="8" min="0" max="30" class="input-ui"></div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div><span class="text-[10px] text-gray-400">外縁色</span><input type="color" id="outerColor" value="#ff0000" class="w-full h-5 rounded cursor-pointer"></div>
+                        <div><span class="text-[10px] text-gray-400">外縁太さ</span><input type="number" id="outerWidth" value="6" min="0" max="30" class="input-ui"></div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div><span class="text-[10px] text-gray-400">影色</span><input type="color" id="shadowColor" value="#000000" class="w-full h-5 rounded cursor-pointer"></div>
+                        <div><span class="text-[10px] text-gray-400">影ぼかし</span><input type="number" id="shadowBlur" value="10" min="0" max="50" class="input-ui"></div>
+                    </div>
+                </div>
+
+                <!-- B. サブ画像専用プロパティ（●ルビ拡大縮小付き） -->
+                <div id="imageInspector" class="space-y-2 hidden">
+                    <div class="bg-[#161b22] p-2 rounded border border-sky-500/40 text-[10px] text-sky-300">
+                        🔍 <strong>サブ画像●ルビ ON：</strong> キャンバス上の四隅にある<span class="font-bold text-white">水色●ハンドル</span>をドラッグして画像を直感的に拡大・縮小できます！
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <span class="text-[10px] text-gray-400">スケール <span id="imgScaleLabel" class="text-sky-400 font-bold">1.00x</span></span>
+                            <input type="range" id="imgScale" min="0.1" max="3.0" step="0.01" value="1.0" class="w-full">
+                        </div>
+                        <div>
+                            <span class="text-[10px] text-gray-400">フィルター</span>
+                            <select id="imgFilter" class="input-ui">
+                                <option value="none">ノーマル</option>
+                                <option value="rainbow">🌈 ギラギラ本物レインボー</option>
+                                <option value="glow">輝く</option>
+                                <option value="grayscale">白黒</option>
+                                <option value="sepia">レトロ</option>
+                                <option value="invert">サイバー</option>
+                                <option value="vivid">高彩度</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- ✨ サブ画像のフィルター不透明度（効き具合）スライダー -->
+                    <div class="bg-[#161b22] p-2 rounded border border-purple-500/40 space-y-1">
+                        <div class="flex justify-between items-center">
+                            <span class="text-[10px] font-bold text-purple-300">✨ フィルター不透明度 (効き具合)</span>
+                            <span id="imgFilterOpacityLabel" class="text-[10px] font-bold text-purple-400">100%</span>
+                        </div>
+                        <input type="range" id="imgFilterOpacity" min="0" max="100" value="100" class="w-full">
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2">
+                        <div><span class="text-[10px] text-gray-400">画像縁取り色</span><input type="color" id="imgBorderColor" value="#ffffff" class="w-full h-5 rounded cursor-pointer"></div>
+                        <div><span class="text-[10px] text-gray-400">縁の太さ</span><input type="number" id="imgBorderWidth" value="0" min="0" max="30" class="input-ui"></div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div><span class="text-[10px] text-gray-400">ぼかし 0-20</span><input type="range" id="imgBlur" min="0" max="20" value="0" class="w-full"></div>
+                        <div><span class="text-[10px] text-gray-400">明るさ 20-150</span><input type="range" id="imgBrightness" min="20" max="150" value="100" class="w-full"></div>
+                    </div>
+                </div>
+
+                <!-- C. 図形専用プロパティ（●頂点ルビのみ） -->
+                <div id="shapeInspector" class="space-y-2 hidden">
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <span class="text-[10px] text-gray-400">基本ベース形状</span>
+                            <select id="shapeType" class="input-ui">
+                                <option value="rect">四角ベース (4頂点ルビ)</option>
+                                <option value="circle">円・楕円ベース (8頂点ルビ)</option>
+                                <option value="triangle">三角ベース (3頂点ルビ)</option>
+                                <option value="star">星・集中プレート (10頂点ルビ)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <span class="text-[10px] text-gray-400">枠線の太さ</span>
+                            <input type="number" id="shapeStrokeWidth" value="4" min="0" max="30" class="input-ui">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2">
+                        <div><span class="text-[10px] text-gray-400">基準横幅 (W)</span><input type="number" id="shapeW" value="360" min="20" max="1280" class="input-ui"></div>
+                        <div><span class="text-[10px] text-gray-400">基準縦幅 (H)</span><input type="number" id="shapeH" value="180" min="20" max="720" class="input-ui"></div>
+                    </div>
+
+                    <div class="bg-[#161b22] p-2.5 rounded border border-emerald-500/50 space-y-1.5">
+                        <div class="flex justify-between items-center">
+                            <span class="text-[10px] font-bold text-emerald-400">💎 図形●頂点ルビ変形モード ON</span>
+                            <button id="resetRubyShapeBtn" class="text-[10px] bg-emerald-900/60 hover:bg-emerald-800 px-2 py-0.5 rounded border border-emerald-500 text-emerald-200 font-bold">ルビ全リセット</button>
+                        </div>
+                        <ul class="text-[10px] text-gray-300 space-y-0.5 list-disc list-inside">
+                            <li><span class="text-emerald-400 font-bold">● 緑ハンドル</span>：つまんで角の頂点を自由に移動</li>
+                            <li><span class="text-blue-300 font-bold">ダブルクリック</span>：つまんだ点だけ初期位置に戻す</li>
+                        </ul>
+                        <div class="flex items-center gap-2 pt-1">
+                            <span class="text-[10px] text-gray-400">角の丸み</span>
+                            <input type="range" id="shapeCornerRound" min="0" max="80" value="0" class="w-full">
+                        </div>
+                    </div>
+
+                    <div><span class="text-[10px] text-gray-400">枠線の色</span><input type="color" id="shapeStrokeColor" value="#ffffff" class="w-full h-5 rounded cursor-pointer"></div>
+
+                    <div class="bg-[#161b22] p-2 rounded border border-[#30363d] space-y-1">
+                        <span class="text-[10px] font-bold text-gray-300">図形塗りつぶし色</span>
+                        <div id="shapeColorsPickers" class="flex flex-wrap gap-1 items-center"></div>
+                        <button id="addShapeColorBtn" class="bg-gray-800 text-[10px] px-2 py-0.5 rounded border border-gray-600 mt-1">+ 色を追加</button>
+                    </div>
+                </div>
+
+                <!-- D. モザイク専用プロパティ（●頂点ルビ変形付き） -->
+                <div id="mosaicInspector" class="space-y-2 hidden">
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <span class="text-[10px] text-gray-400">形状ベース</span>
+                            <select id="mosaicShape" class="input-ui">
+                                <option value="rect">四角ベース (4頂点ルビ)</option>
+                                <option value="circle">円形ベース (8頂点ルビ)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <span class="text-[10px] text-gray-400">モザイク強度 5-50</span>
+                            <input type="range" id="mosaicTileSize" min="5" max="50" value="15" class="w-full">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div><span class="text-[10px] text-gray-400">基準幅 (W)</span><input type="number" id="mosaicW" value="250" min="20" max="1280" class="input-ui"></div>
+                        <div><span class="text-[10px] text-gray-400">基準高さ (H)</span><input type="number" id="mosaicH" value="150" min="20" max="720" class="input-ui"></div>
+                    </div>
+                    <div class="bg-[#161b22] p-2 rounded border border-emerald-500/50 flex justify-between items-center">
+                        <span class="text-[10px] text-emerald-300 font-bold">💎 モザイクも緑●ルビで自由変形可能！</span>
+                        <button id="resetRubyMosaicBtn" class="text-[10px] bg-emerald-900/60 hover:bg-emerald-800 px-2 py-0.5 rounded border border-emerald-500 text-emerald-200 font-bold">ルビリセット</button>
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- 右：メインキャンバスプレビュー -->
+        <div class="flex-1 panel relative flex flex-col items-center justify-center p-4 bg-[#010409] overflow-hidden">
+            <div class="text-xs text-gray-400 absolute top-2 left-2 z-10">🖥️ Canvas (1280 x 720) — 本体ドラッグで移動 / 図形＆モザイクは緑●ルビで変形 / テキスト＆画像は水色●ルビで拡大</div>
+            <div class="relative max-w-full max-h-full flex items-center justify-center">
+                <canvas id="mainCanvas" width="1280" height="720" class="max-w-full max-h-[78vh] border border-gray-700 shadow-2xl cursor-grab active:cursor-grabbing object-contain bg-black"></canvas>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- [html] ブロック注入先コンテナ -->
+    <div id="shmlHtmlInjectContainer"></div>
+
+    <!-- 🔒 A+L キー同時押しで出現する隠し開発者ページモーダル -->
+    <div id="secretDevModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-[#161b22] border-2 border-emerald-500 rounded-xl max-w-3xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+            <div class="flex justify-between items-center px-5 py-3 bg-[#010409] border-b border-[#30363d]">
+                <div class="flex items-center gap-2">
+                    <span class="text-lg">🕵️‍♂️</span>
+                    <h2 class="text-base font-bold text-emerald-400">YuJitsu 隠し開発者ページ — 独自スクリプト (.shml) 完全リファレンス</h2>
+                </div>
+                <button id="closeSecretModalBtn" class="text-gray-400 hover:text-white font-bold text-lg px-2">✕</button>
+            </div>
+            
+            <div class="p-5 overflow-y-auto space-y-4 text-xs text-gray-300 leading-relaxed">
+                <div class="bg-emerald-950/50 border border-emerald-500/50 p-3 rounded-lg flex flex-col sm:flex-row justify-between items-center gap-3">
+                    <div>
+                        <div class="font-bold text-emerald-300 text-sm">📦 既存のベースHTMLファイルをダウンロード</div>
+                        <div class="text-[11px] text-gray-400 mt-0.5">現在のThumbnailMaker本体の完全HTMLコードをそのまま保存できます。</div>
+                    </div>
+                    <button id="downloadBaseHtmlBtn" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-4 py-2 rounded shadow whitespace-nowrap">
+                        ⬇️ ベースHTML保存
+                    </button>
+                </div>
+
+                <div class="space-y-2">
+                    <h3 class="text-sm font-bold text-[#79c0ff] border-b border-[#30363d] pb-1">📖 .shml 独自スクリプト言語の書き方</h3>
+                    <div class="bg-[#010409] p-3 rounded border border-[#30363d] font-mono text-[11px] space-y-1.5 text-gray-200">
+                        <div><span class="text-gray-500"># コメント</span> : 先頭に <code class="text-emerald-300">#</code> を書くとメモ（無視）になります</div>
+                        <div><span class="text-pink-300">~ (複数行指定)</span> : <code>("1~5")</code> や <code>(*"元の文字","1~999")-("新文字")</code> のように行範囲を複数指定可能！</div>
+                        <div><span class="text-purple-300">[change]</span> : 画面上のUI要素（ボタン・ラベル等）を安全に変更 (<code>*</code>置換 / <code>+</code>UI追加: <code>{button}</code>, <code>{file}</code> / <code>=</code>非表示 / <code>/</code>移動)</div>
+                        <div><span class="text-cyan-300">[idchange]</span> : HTML/CSS/JSソースコード全体を直接書き換えて再構築！ (<code>*</code>コード置換: ID・変数・タグも可 / <code>+</code>行追加 / <code>=</code>コード消去 / <code>/</code>行移動)</div>
+                        <div><span class="text-blue-300">対応プログラミング言語ブロック</span> :
+                            <code class="text-yellow-300">[javascript]</code> /
+                            <code class="text-emerald-300">[python]</code> /
+                            <code class="text-orange-300">[java]</code> /
+                            <code class="text-indigo-300">[php]</code> /
+                            <code class="text-rose-300">[html]</code>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="space-y-1.5">
+                    <div class="flex justify-between items-center">
+                        <h3 class="text-sm font-bold text-[#79c0ff]">💡 5言語ミックス サンプルコード（そのまま .shml で保存して動かせるよ）</h3>
+                        <button id="copySampleShmlBtn" class="bg-gray-800 hover:bg-gray-700 text-gray-200 px-2 py-0.5 rounded border border-gray-600 text-[10px]">📋 コピー</button>
+                    </div>
+                    <pre id="sampleShmlPreview" class="bg-[#010409] p-3 rounded border border-[#30363d] font-mono text-[11px] text-emerald-300 overflow-x-auto"></pre>
+                </div>
+            </div>
+        </div>
+    </div>
+
+<script>
+    const SAMPLE_SHML_TEXT = [
+        '[idchange]',
+        '# ~ でソースコード全体の行複数指定＆ID/コード直接書き換え！',
+        '("Pro v2.9",*"1~50")-("Pro v2.9 Custom")',
+        '_',
+        '[change]',
+        '# 画面上のUIボタン名変更や新ボタン追加',
+        '("図形追加",*"1~200")-("ルビ図形追加")',
+        '(+"追加する行")-("🔺 三角を追加","{button}")-{button}:<triangle>',
+        '_',
+        '[python]',
+        '("追加する行"):{',
+        'text = input("メモを入力\\n")',
+        'print(f"🐍 Python出力: {text}")',
+        '}',
+        '_',
+        '[java]',
+        '("10~20"):{',
+        'String msg = "☕ Java起動完了！";',
+        'System.out.println(msg);',
+        '}',
+        '_',
+        '[php]',
+        '("21~30"):{',
+        '$ppp = "🎼 php プラグイン稼働中...";',
+        'echo $ppp;',
+        '}',
+        '_',
+        '[html]',
+        '("31~40"):{',
+        '<div style="position:fixed;bottom:14px;right:14px;background:#1e1b4b;border:1px solid #818cf8;color:#e0e7ff;padding:6px 12px;border-radius:8px;font-size:11px;z-index:40;">🎼 PHP プラグイン稼働中</div>',
+        '}',
+        '_',
+        '[javascript]',
+        ':',
+        "onShmlAction('triangle', () => {",
+        '  const w = 260, h = 220;',
+        '  const layer = {',
+        '    id: Date.now(), type: "shape", name: "三角ルビ図形",',
+        '    shapeType: "triangle", x: 640, y: 360, w: w, h: h, rotation: 0, opacity: 100,',
+        '    cornerRound: 0, rubyNodes: createDefaultRubyNodes("triangle", w, h),',
+        '    strokeColor: "#ffffff", strokeWidth: 5, colors: ["#ffdd00", "#ff5500"]',
+        '  };',
+        '  layers.push(layer);',
+        '  selectLayer(layer);',
+        '});',
+        '__'
+    ].join('\n');
+
+    document.getElementById('sampleShmlPreview').textContent = SAMPLE_SHML_TEXT;
+
+    // 現在の完全なHTMLソースコードを保持（[idchange]ブロックでコード全体を直接書き換えるため）
+    let currentFullSourceCode = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+    const INITIAL_BASE_HTML = currentFullSourceCode;
+
+    // [idchange] でソースコード全体が書き換えられた際に、ページ全体を再構築して即時反映する関数
+    function applyModifiedSourceCode(newHtmlSource) {
+        currentFullSourceCode = newHtmlSource;
+        document.open();
+        document.write(newHtmlSource);
+        document.close();
+    }
+
+    const canvas = document.getElementById('mainCanvas');
+    const ctx = canvas.getContext('2d');
+    const leftControlPanel = document.getElementById('leftControlPanel');
+
+    let bgImage = null;
+    let bgOpacity = 100;
+    let bgFilterOpacity = 100;
+    let bgBlur = 0;
+    let bgBrightness = 100;
+    let bgFilter = 'none';
+    let bgRotation = 0;
+    let bgColors = ['#1a1e29', '#0a0c10'];
+    let bgGradAngle = 90;
+
+    let layers = [];
+    let activeLayer = null;
+
+    const shmlActionHandlers = {};
+    function onShmlAction(actionName, callback) {
+        const cleanName = actionName.replace(/^<|>$/g, '');
+        shmlActionHandlers[cleanName] = callback;
+    }
+
+    const filterMap = {
+        none: '',
+        glow: 'drop-shadow(0 0 15px rgba(255,255,255,0.8)) brightness(1.2)',
+        grayscale: 'grayscale(100%)',
+        sepia: 'sepia(100%)',
+        invert: 'invert(100%)',
+        hue: 'hue-rotate(180deg)',
+        vivid: 'saturate(250%) contrast(120%)',
+        vintage: 'sepia(40%) contrast(110%) brightness(90%)',
+        cool: 'hue-rotate(180deg) saturate(120%)',
+        warm: 'sepia(30%) saturate(140%)'
+    };
+
+    // --- 💎 図形 ＆ モザイク用 ●頂点ルビ生成ヘルパー ---
+    function createDefaultRubyNodes(shapeType, w, h) {
+        const hw = w / 2;
+        const hh = h / 2;
+        if (shapeType === 'triangle') {
+            return [
+                { vx: 0, vy: -hh },
+                { vx: hw, vy: hh },
+                { vx: -hw, vy: hh }
+            ];
+        } else if (shapeType === 'circle') {
+            const pts = [];
+            const n = 8;
+            for (let i = 0; i < n; i++) {
+                const a = (i / n) * Math.PI * 2 - Math.PI / 2;
+                pts.push({ vx: Math.cos(a) * hw, vy: Math.sin(a) * hh });
+            }
+            return pts;
+        } else if (shapeType === 'star') {
+            const pts = [];
+            const n = 10;
+            for (let i = 0; i < n; i++) {
+                const a = (i / n) * Math.PI * 2 - Math.PI / 2;
+                const rScale = (i % 2 === 0) ? 1.0 : 0.48;
+                pts.push({ vx: Math.cos(a) * hw * rScale, vy: Math.sin(a) * hh * rScale });
+            }
+            return pts;
+        } else {
+            return [
+                { vx: -hw, vy: -hh },
+                { vx:  hw, vy: -hh },
+                { vx:  hw, vy:  hh },
+                { vx: -hw, vy:  hh }
+            ];
+        }
+    }
+
+    // --- 🔒 A + L キー同時押し 隠し開発者ページ制御 ---
+    const pressedKeys = new Set();
+    const secretDevModal = document.getElementById('secretDevModal');
+
+    window.addEventListener('keydown', (e) => {
+        const key = e.key.toLowerCase();
+        pressedKeys.add(key);
+
+        if (pressedKeys.has('a') && pressedKeys.has('l')) {
+            const tag = document.activeElement.tagName;
+            if (tag !== 'INPUT' && tag !== 'TEXTAREA') {
+                e.preventDefault();
+                secretDevModal.classList.remove('hidden');
+            }
+        }
+        if (key === 'escape') {
+            secretDevModal.classList.add('hidden');
+        }
+    });
+
+    window.addEventListener('keyup', (e) => pressedKeys.delete(e.key.toLowerCase()));
+    window.addEventListener('blur', () => pressedKeys.clear());
+
+    document.getElementById('closeSecretModalBtn').onclick = () => {
+        secretDevModal.classList.add('hidden');
+    };
+
+    document.getElementById('downloadBaseHtmlBtn').onclick = () => {
+        const blob = new Blob([INITIAL_BASE_HTML], { type: 'text/html;charset=utf-8' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'YuJitsuThumbnailMakerPro_base.html';
+        a.click();
+        URL.revokeObjectURL(a.href);
+    };
+
+    document.getElementById('copySampleShmlBtn').onclick = () => {
+        navigator.clipboard.writeText(SAMPLE_SHML_TEXT).then(() => {
+            showToastNotification('サンプルの .shml 独自スクリプトをクリップボードにコピーしました！');
+        });
+    };
+
+    document.getElementById('clearScriptLogBtn').onclick = () => {
+        document.getElementById('pluginScriptOutput').textContent = '';
+    };
+
+    // トースト通知ヘルパー
+    function showToastNotification(message, isError = false) {
+        const toast = document.createElement('div');
+        toast.className = `fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-lg text-xs font-bold shadow-xl border transition-opacity duration-300 ${
+            isError ? 'bg-red-950/95 text-red-200 border-red-500' : 'bg-emerald-950/95 text-emerald-200 border-emerald-500'
+        }`;
+        toast.textContent = message;
+        document.body.appendChild(toast);
+        setTimeout(() => {
+            toast.style.opacity = '0';
+            setTimeout(() => toast.remove(), 300);
+        }, 3000);
+    }
+
+    function logPluginConsole(text) {
+        const consoleBox = document.getElementById('pluginScriptConsole');
+        const outputEl = document.getElementById('pluginScriptOutput');
+        consoleBox.classList.remove('hidden');
+        outputEl.textContent += text + '\n';
+    }
+
+    // --- 🐍 Python ブロック実行 ---
+    function runShmlPythonBlock(code) {
+        const vars = {};
+        const lines = code.split('\n');
+        for (let rawLine of lines) {
+            const line = rawLine.trim();
+            if (!line || line.startsWith('#')) continue;
+
+            const assignMatch = line.match(/^([a-zA-Z_]\w*)\s*(?:=\+|=|\+=)\s*(.+)$/);
+            if (assignMatch) {
+                const varName = assignMatch[1];
+                let expr = assignMatch[2].trim();
+                const inputMatch = expr.match(/^input\((["'])(.*?)\1\)$/);
+                if (inputMatch) {
+                    const promptMsg = inputMatch[2].replace(/\\n/g, '\n');
+                    const userVal = window.prompt(promptMsg, '') ?? '';
+                    vars[varName] = (vars[varName] || '') + userVal;
+                } else {
+                    expr = expr.replace(/^["']|["']$/g, '');
+                    vars[varName] = expr;
+                }
+                continue;
+            }
+
+            const printMatch = line.match(/^print\((.+)\)$/);
+            if (printMatch) {
+                let inner = printMatch[1].trim();
+                if (inner.startsWith('f"') || inner.startsWith("f'")) {
+                    inner = inner.slice(2, -1);
+                    inner = inner.replace(/\{([a-zA-Z_]\w*)\}/g, (_, k) => (vars[k] !== undefined ? vars[k] : ''));
+                } else {
+                    inner = inner.replace(/^["']|["']$/g, '');
+                    if (vars[inner] !== undefined) inner = vars[inner];
+                }
+                logPluginConsole(inner);
+            }
+        }
+    }
+
+    // --- ☕ JAVA ブロック実行 ---
+    function runShmlJavaBlock(code) {
+        const vars = {};
+        const lines = code.split('\n');
+        for (let rawLine of lines) {
+            const line = rawLine.trim().replace(/;$/, '');
+            if (!line || line.startsWith('//') || line.startsWith('#')) continue;
+
+            const declMatch = line.match(/^(?:String|int|double|var)\s+([a-zA-Z_]\w*)\s*=\s*(.+)$/);
+            if (declMatch) {
+                const name = declMatch[1];
+                const val = declMatch[2].trim().replace(/^["']|["']$/g, '');
+                vars[name] = val;
+                continue;
+            }
+
+            const sysOutMatch = line.match(/^System\.out\.println\((.+)\)$/);
+            if (sysOutMatch) {
+                let expr = sysOutMatch[1].trim();
+                if (vars[expr] !== undefined) {
+                    logPluginConsole(vars[expr]);
+                } else {
+                    logPluginConsole(expr.replace(/^["']|["']$/g, ''));
+                }
+            }
+        }
+    }
+
+    // --- 🎼 PHP ブロック実行 ---
+    function runShmlPhpBlock(code) {
+        const vars = {};
+        const lines = code.split('\n');
+        for (let rawLine of lines) {
+            const line = rawLine.trim().replace(/;$/, '');
+            if (!line || line.startsWith('//') || line.startsWith('#') || line === '<?php' || line === '?>') continue;
+
+            const varMatch = line.match(/^\$([a-zA-Z_]\w*)\s*=\s*(.+)$/);
+            if (varMatch) {
+                const name = varMatch[1];
+                const val = varMatch[2].trim().replace(/^["']|["']$/g, '');
+                vars[name] = val;
+                continue;
+            }
+
+            const echoMatch = line.match(/^echo\s+(.+)$/);
+            if (echoMatch) {
+                let expr = echoMatch[1].trim();
+                if (expr.startsWith('$')) {
+                    const key = expr.slice(1);
+                    logPluginConsole(vars[key] !== undefined ? vars[key] : '');
+                } else {
+                    logPluginConsole(expr.replace(/^["']|["']$/g, ''));
+                }
+            }
+        }
+    }
+
+    // --- 🌐 HTML ブロック注入 ---
+    function runShmlHtmlBlock(htmlSnippet) {
+        const container = document.getElementById('shmlHtmlInjectContainer');
+        const wrapper = document.createElement('div');
+        wrapper.innerHTML = htmlSnippet;
+        const scripts = Array.from(wrapper.querySelectorAll('script'));
+        scripts.forEach(oldScript => {
+            const newScript = document.createElement('script');
+            Array.from(oldScript.attributes).forEach(attr => newScript.setAttribute(attr.name, attr.value));
+            newScript.textContent = oldScript.textContent;
+            oldScript.parentNode.replaceChild(newScript, oldScript);
+        });
+        container.appendChild(wrapper);
+    }
+
+    // --- 🔌 独自スクリプト言語 (.shml) パーサー＆実行エンジン（コード全体読込＆~複数行指定対応） ---
+    function parseLineRangeSpec(specStr) {
+        if (!specStr) return null;
+        const m = specStr.match(/^(\d+)\s*~\s*(\d+)$/);
+        if (m) return { start: parseInt(m[1], 10), end: parseInt(m[2], 10) };
+        const single = specStr.match(/^(\d+)$/);
+        if (single) return { start: parseInt(single[1], 10), end: parseInt(single[1], 10) };
+        return null;
+    }
+
+    function executeShmlScript(rawScript) {
+        const endIdx = rawScript.indexOf('\n__');
+        const activeText = endIdx !== -1 ? rawScript.slice(0, endIdx) : rawScript.replace(/__\s*$/, '');
+        const sections = activeText.split(/\n_\s*\n|\n_\s*$/);
+
+        sections.forEach(sec => {
+            const trimmed = sec.trim();
+            if (!trimmed) return;
+
+            const headerMatch = trimmed.match(/^\[([^\]]+)\]\s*\n([\s\S]*)$/);
+            if (!headerMatch) return;
+
+            const lang = headerMatch[1].trim().toLowerCase();
+            const body = headerMatch[2];
+
+            if (lang === 'change') {
+                parseChangeBlock(body);
+            } else if (lang === 'idchange') {
+                parseIdChangeBlock(body);
+            } else if (lang === 'javascript' || lang === 'js') {
+                const code = extractBlockCode(body);
+                if (code) {
+                    const scriptEl = document.createElement('script');
+                    scriptEl.textContent = code;
+                    document.body.appendChild(scriptEl);
+                }
+            } else if (lang === 'python' || lang === 'py') {
+                const code = extractBlockCode(body);
+                if (code) runShmlPythonBlock(code);
+            } else if (lang === 'java') {
+                const code = extractBlockCode(body);
+                if (code) runShmlJavaBlock(code);
+            } else if (lang === 'php') {
+                const code = extractBlockCode(body);
+                if (code) runShmlPhpBlock(code);
+            } else if (lang === 'html') {
+                const code = extractBlockCode(body);
+                if (code) runShmlHtmlBlock(code);
+            }
+        });
+    }
+
+    function extractBlockCode(body) {
+        const cleanLines = body.split('\n').filter(l => !l.trim().startsWith('#'));
+        const joined = cleanLines.join('\n').trim();
+        const blockMatch = joined.match(/^(?:\("[^"]*"\))?:\s*\{([\s\S]*)\}$/);
+        if (blockMatch) return blockMatch[1].trim();
+        const colonOnlyMatch = joined.match(/^:\s*([\s\S]*)$/);
+        if (colonOnlyMatch) return colonOnlyMatch[1].trim();
+        return joined;
+    }
+
+    // --- 🧬 [idchange] ブロック: HTML/CSS/JSソースコード自体（ID・変数・タグ・行範囲）を直接書き換える ---
+    function parseIdChangeBlock(body) {
+        const lines = body.split('\n');
+        let sourceLines = currentFullSourceCode.split('\n');
+        let isSourceModified = false;
+
+        for (let rawLine of lines) {
+            const line = rawLine.trim();
+            if (!line || line.startsWith('#')) continue;
+
+            // 1. 置き換え (*): ソースコード全体（または ~ 指定行範囲）の文字列・ID・変数名・タグを直接置換
+            const replaceMatch = line.match(/^\(\*?"([^"]+)"(?:,\*?"([^"]*)")?\)\s*-\s*\("([^"]*)"\)/);
+            if (replaceMatch) {
+                const oldText = replaceMatch[1];
+                const rangeInfo = parseLineRangeSpec(replaceMatch[2]);
+                const newText = replaceMatch[3];
+
+                sourceLines = sourceLines.map((srcLine, idx) => {
+                    const lineNum = idx + 1;
+                    if (rangeInfo && (lineNum < rangeInfo.start || lineNum > rangeInfo.end)) {
+                        return srcLine;
+                    }
+                    if (srcLine.includes(oldText)) {
+                        isSourceModified = true;
+                        return srcLine.split(oldText).join(newText);
+                    }
+                    return srcLine;
+                });
+                continue;
+            }
+
+            // 2. 追加 (+): ソースコードの指定行番号・指定文字列の次の行・または末尾に新しいコードを直接挿入
+            const addMatch = line.match(/^\(\+"([^"]*)"\)\s*-\s*\("([^"]*)"\)/);
+            if (addMatch) {
+                const targetSpec = addMatch[1];
+                const insertCode = addMatch[2];
+                const rangeInfo = parseLineRangeSpec(targetSpec);
+
+                if (rangeInfo) {
+                    const insertIdx = Math.min(sourceLines.length, Math.max(0, rangeInfo.end));
+                    sourceLines.splice(insertIdx, 0, insertCode);
+                    isSourceModified = true;
+                } else if (targetSpec) {
+                    const foundIdx = sourceLines.findIndex(l => l.includes(targetSpec));
+                    if (foundIdx !== -1) {
+                        sourceLines.splice(foundIdx + 1, 0, insertCode);
+                        isSourceModified = true;
+                    }
+                } else {
+                    sourceLines.push(insertCode);
+                    isSourceModified = true;
+                }
+                continue;
+            }
+
+            // 3. 消去 (=): ソースコード全体（または ~ 指定行範囲）から一致する文字列を消去
+            const delMatch = line.match(/^\(="([^"]+)"(?:,"([^"]*)")?\)/);
+            if (delMatch) {
+                const targetText = delMatch[1];
+                const rangeInfo = parseLineRangeSpec(delMatch[2]);
+
+                sourceLines = sourceLines.map((srcLine, idx) => {
+                    const lineNum = idx + 1;
+                    if (rangeInfo && (lineNum < rangeInfo.start || lineNum > rangeInfo.end)) {
+                        return srcLine;
+                    }
+                    if (srcLine.includes(targetText)) {
+                        isSourceModified = true;
+                        return srcLine.split(targetText).join('');
+                    }
+                    return srcLine;
+                });
+                continue;
+            }
+
+            // 4. 移動 (/): ソースコード内の指定文字列を含む行を抜き出し、指定行番号または指定文字列の次の行へ移動
+            const moveMatch = line.match(/^\(\/"([^"]+)"(?:,"([^"]*)")?\)\s*-\s*\("([^"]*)"\)/);
+            if (moveMatch) {
+                const moveText = moveMatch[1];
+                const rangeInfo = parseLineRangeSpec(moveMatch[2]);
+                const destText = moveMatch[3];
+
+                const srcIdx = sourceLines.findIndex((srcLine, idx) => {
+                    const lineNum = idx + 1;
+                    if (rangeInfo && (lineNum < rangeInfo.start || lineNum > rangeInfo.end)) return false;
+                    return srcLine.includes(moveText);
+                });
+
+                if (srcIdx !== -1) {
+                    const [movedLine] = sourceLines.splice(srcIdx, 1);
+                    const destRange = parseLineRangeSpec(destText);
+                    if (destRange) {
+                        const targetIdx = Math.min(sourceLines.length, Math.max(0, destRange.end));
+                        sourceLines.splice(targetIdx, 0, movedLine);
+                    } else if (destText) {
+                        const destIdx = sourceLines.findIndex(l => l.includes(destText));
+                        if (destIdx !== -1) {
+                            sourceLines.splice(destIdx + 1, 0, movedLine);
+                        } else {
+                            sourceLines.push(movedLine);
+                        }
+                    } else {
+                        sourceLines.push(movedLine);
+                    }
+                    isSourceModified = true;
+                }
+                continue;
+            }
+        }
+
+        if (isSourceModified) {
+            const updatedCode = sourceLines.join('\n');
+            setTimeout(() => {
+                applyModifiedSourceCode(updatedCode);
+            }, 0);
+        }
+    }
+
+    // --- 🎨 [change] ブロック: 既存のUI要素・ボタン追加・表示テキスト変更 ---
+    function parseChangeBlock(body) {
+        const lines = body.split('\n');
+        for (let rawLine of lines) {
+            const line = rawLine.trim();
+            if (!line || line.startsWith('#')) continue;
+
+            const replaceMatch = line.match(/^\(\*?"([^"]+)"(?:,\*?"([^"]*)")?\)\s*-\s*\("([^"]+)"\)/);
+            if (replaceMatch) {
+                const oldText = replaceMatch[1];
+                const rangeInfo = parseLineRangeSpec(replaceMatch[2]);
+                const newText = replaceMatch[3];
+                const targets = Array.from(document.querySelectorAll('#leftControlPanel button, #leftControlPanel label, #leftControlPanel span'));
+                targets.forEach((el, idx) => {
+                    const lineNum = idx + 1;
+                    if (rangeInfo && (lineNum < rangeInfo.start || lineNum > rangeInfo.end)) return;
+                    if (el.childNodes.length === 1 && el.textContent.includes(oldText)) {
+                        el.textContent = el.textContent.replace(oldText, newText);
+                    } else {
+                        el.childNodes.forEach(node => {
+                            if (node.nodeType === Node.TEXT_NODE && node.textContent.includes(oldText)) {
+                                node.textContent = node.textContent.replace(oldText, newText);
+                            }
+                        });
+                    }
+                });
+                continue;
+            }
+
+            const addMatch = line.match(/^\(\+"([^"]*)"\)\s*-\s*\("([^"]+)"(?:,"(\{button\}|\{file\})")?\)(?:-\{(\w+)\})?(?::<([^>]+)>)?/);
+            if (addMatch) {
+                const labelText = addMatch[2];
+                const widgetType = (addMatch[3] || addMatch[4] || '{button}').replace(/[{}]/g, '');
+                const actionId = addMatch[5] || labelText;
+
+                const customArea = document.getElementById('pluginCustomButtonsArea');
+
+                if (widgetType === 'file') {
+                    const labelEl = document.createElement('label');
+                    labelEl.className = 'btn-action bg-emerald-900/50 text-emerald-200 border-emerald-600 cursor-pointer text-center block';
+                    labelEl.textContent = labelText;
+
+                    const fileInput = document.createElement('input');
+                    fileInput.type = 'file';
+                    fileInput.className = 'hidden';
+                    fileInput.onchange = (ev) => {
+                        const f = ev.target.files[0];
+                        if (f && shmlActionHandlers[actionId]) {
+                            shmlActionHandlers[actionId](f, ev);
+                        }
+                        window.dispatchEvent(new CustomEvent('shml:' + actionId, { detail: { file: f } }));
+                    };
+                    labelEl.appendChild(fileInput);
+                    customArea.appendChild(labelEl);
+                } else {
+                    const btn = document.createElement('button');
+                    btn.className = 'btn-action bg-emerald-900/50 text-emerald-200 border-emerald-600';
+                    btn.textContent = labelText;
+                    btn.setAttribute('data-shml-id', actionId);
+                    btn.onclick = (ev) => {
+                        if (shmlActionHandlers[actionId]) {
+                            shmlActionHandlers[actionId](ev);
+                        }
+                        window.dispatchEvent(new CustomEvent('shml:' + actionId, { detail: { button: btn } }));
+                    };
+                    customArea.appendChild(btn);
+                }
+                continue;
+            }
+
+            const delMatch = line.match(/^\(="([^"]+)"(?:,"([^"]*)")?\)/);
+            if (delMatch) {
+                const targetText = delMatch[1];
+                const candidates = document.querySelectorAll('#layerAddButtonsGrid button, #layerAddButtonsGrid label, #pluginCustomButtonsArea button, #pluginCustomButtonsArea label');
+                candidates.forEach(el => {
+                    if (el.textContent.includes(targetText)) {
+                        el.style.display = 'none';
+                    }
+                });
+                continue;
+            }
+
+            const moveMatch = line.match(/^\(\/"([^"]+)"(?:,"([^"]*)")?\)\s*-\s*\("([^"]*)"\)/);
+            if (moveMatch) {
+                const moveText = moveMatch[1];
+                const grid = document.getElementById('layerAddButtonsGrid');
+                const items = Array.from(grid.children);
+                const found = items.find(el => el.textContent.includes(moveText));
+                if (found) {
+                    grid.appendChild(found);
+                }
+                continue;
+            }
+        }
+    }
+
+    document.getElementById('shmlFileInput').onchange = (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+            try {
+                executeShmlScript(ev.target.result);
+                showToastNotification(`独自スクリプト「${file.name}」を解析・適用しました！`);
+            } catch (err) {
+                console.error(err);
+                showToastNotification('スクリプトの解析中にエラーが発生しました: ' + err.message, true);
+            }
+            e.target.value = '';
+        };
+        reader.readAsText(file, 'UTF-8');
+    };
+
+    // --- レイヤーの上下順序変更ロジック ---
+    document.getElementById('moveLayerUpBtn').onclick = () => {
+        if (!activeLayer) return;
+        const idx = layers.findIndex(l => l.id === activeLayer.id);
+        if (idx < layers.length - 1) {
+            const temp = layers[idx];
+            layers[idx] = layers[idx + 1];
+            layers[idx + 1] = temp;
+            renderLayerList();
+            render();
+        }
+    };
+
+    document.getElementById('moveLayerDownBtn').onclick = () => {
+        if (!activeLayer) return;
+        const idx = layers.findIndex(l => l.id === activeLayer.id);
+        if (idx > 0) {
+            const temp = layers[idx];
+            layers[idx] = layers[idx - 1];
+            layers[idx - 1] = temp;
+            renderLayerList();
+            render();
+        }
+    };
+
+    // --- 背景入力イベント ---
+    document.getElementById('bgFileInput').onchange = (e) => {
+        const file = e.target.files[0]; if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+            const img = new Image();
+            img.onload = () => { bgImage = img; render(); };
+            img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+    };
+
+    document.getElementById('bgFilterOpacity').oninput = (e) => {
+        bgFilterOpacity = parseInt(e.target.value);
+        document.getElementById('bgFilterOpacityLabel').innerText = bgFilterOpacity + '%';
+        render();
+    };
+    document.getElementById('bgOpacity').oninput = (e) => {
+        bgOpacity = parseInt(e.target.value);
+        document.getElementById('bgOpacityLabel').innerText = bgOpacity + '%';
+        render();
+    };
+    document.getElementById('bgBlur').oninput = (e) => { bgBlur = e.target.value; render(); };
+    document.getElementById('bgBrightness').oninput = (e) => { bgBrightness = e.target.value; render(); };
+    document.getElementById('bgFilter').onchange = (e) => { bgFilter = e.target.value; render(); };
+    document.getElementById('bgRotation').oninput = (e) => { bgRotation = parseInt(e.target.value); render(); };
+    document.getElementById('bgGradAngle').oninput = (e) => { bgGradAngle = parseInt(e.target.value); render(); };
+
+    function renderBgColorPickers() {
+        const container = document.getElementById('bgColorPickers');
+        container.innerHTML = '';
+        bgColors.forEach((col, idx) => {
+            const input = document.createElement('input'); input.type = 'color'; input.value = col; input.className = 'w-6 h-6 rounded cursor-pointer bg-transparent';
+            input.oninput = (e) => { bgColors[idx] = e.target.value; render(); };
+            container.appendChild(input);
+            if (bgColors.length > 1) {
+                const delBtn = document.createElement('span'); delBtn.innerText = '×'; delBtn.className = 'text-xs text-red-400 cursor-pointer mr-1 font-bold';
+                delBtn.onclick = () => { bgColors.splice(idx, 1); renderBgColorPickers(); render(); };
+                container.appendChild(delBtn);
+            }
+        });
+    }
+    document.getElementById('addBgColorBtn').onclick = () => { bgColors.push('#ff0055'); renderBgColorPickers(); render(); };
+    renderBgColorPickers();
+
+    // --- レイヤー追加 ---
+    document.getElementById('addTextBtn').onclick = () => {
+        const layer = {
+            id: Date.now(), type: 'text', name: `文字 (${layers.filter(l=>l.type==='text').length+1})`,
+            text: '衝撃の展開!!', x: 640, y: 360, font: "'Corporate Logo Rounded', sans-serif", size: 80, rotation: 0, opacity: 100,
+            align: 'center', curve: 0,
+            isBold: true, isItalic: false, isUnderline: false, isStrike: false,
+            colors: ['#ffff00', '#ff8800'],
+            innerColor: '#000000', innerWidth: 8, outerColor: '#ff0000', outerWidth: 6,
+            shadowColor: '#000000', shadowBlur: 12
+        };
+        layers.push(layer); selectLayer(layer);
+    };
+
+    document.getElementById('subFileInput').onchange = (e) => {
+        const file = e.target.files[0]; if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+            const img = new Image();
+            img.onload = () => {
+                const layer = {
+                    id: Date.now(), type: 'image', name: `画像 (${layers.filter(l=>l.type==='image').length+1})`,
+                    img: img, x: 640, y: 360, scale: 1.0, rotation: 0, opacity: 100,
+                    filter: 'none', filterOpacity: 100,
+                    borderColor: '#ffffff', borderWidth: 0, blur: 0, brightness: 100
+                };
+                layers.push(layer); selectLayer(layer);
+            };
+            img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+        e.target.value = '';
+    };
+
+    document.getElementById('addShapeBtn').onclick = () => {
+        const w = 360, h = 180;
+        const layer = {
+            id: Date.now(), type: 'shape', name: `ルビ図形 (${layers.filter(l=>l.type==='shape').length+1})`,
+            shapeType: 'rect', x: 640, y: 360, w: w, h: h, rotation: 0, opacity: 100,
+            cornerRound: 0,
+            rubyNodes: createDefaultRubyNodes('rect', w, h),
+            strokeColor: '#ffffff', strokeWidth: 5, colors: ['#ff0000', '#990000']
+        };
+        layers.push(layer); selectLayer(layer);
+    };
+
+    document.getElementById('addMosaicBtn').onclick = () => {
+        const w = 250, h = 150;
+        const layer = {
+            id: Date.now(), type: 'mosaic', name: `モザイク (${layers.filter(l=>l.type==='mosaic').length+1})`,
+            shape: 'rect', x: 640, y: 360, w: w, h: h, rotation: 0, opacity: 100, tileSize: 15,
+            rubyNodes: createDefaultRubyNodes('rect', w, h)
+        };
+        layers.push(layer); selectLayer(layer);
+    };
+
+    // --- 文字装飾トグル処理 ---
+    const btnBold = document.getElementById('btnBold');
+    const btnItalic = document.getElementById('btnItalic');
+    const btnUnderline = document.getElementById('btnUnderline');
+    const btnStrike = document.getElementById('btnStrike');
+
+    btnBold.onclick = () => { if (activeLayer && activeLayer.type==='text') { activeLayer.isBold = !activeLayer.isBold; updateToggleState(); render(); } };
+    btnItalic.onclick = () => { if (activeLayer && activeLayer.type==='text') { activeLayer.isItalic = !activeLayer.isItalic; updateToggleState(); render(); } };
+    btnUnderline.onclick = () => { if (activeLayer && activeLayer.type==='text') { activeLayer.isUnderline = !activeLayer.isUnderline; updateToggleState(); render(); } };
+    btnStrike.onclick = () => { if (activeLayer && activeLayer.type==='text') { activeLayer.isStrike = !activeLayer.isStrike; updateToggleState(); render(); } };
+
+    function updateToggleState() {
+        if (!activeLayer || activeLayer.type !== 'text') return;
+        btnBold.classList.toggle('active', !!activeLayer.isBold);
+        btnItalic.classList.toggle('active', !!activeLayer.isItalic);
+        btnUnderline.classList.toggle('active', !!activeLayer.isUnderline);
+        btnStrike.classList.toggle('active', !!activeLayer.isStrike);
+    }
+
+    function selectLayer(layer) {
+        activeLayer = layer;
+        renderLayerList();
+
+        const inspectorPanel = document.getElementById('inspectorPanel');
+        const textInspector = document.getElementById('textInspector');
+        const imageInspector = document.getElementById('imageInspector');
+        const shapeInspector = document.getElementById('shapeInspector');
+        const mosaicInspector = document.getElementById('mosaicInspector');
+
+        if (!layer) {
+            inspectorPanel.classList.add('hidden');
+            render();
+            return;
+        }
+
+        inspectorPanel.classList.remove('hidden');
+        textInspector.classList.add('hidden');
+        imageInspector.classList.add('hidden');
+        shapeInspector.classList.add('hidden');
+        mosaicInspector.classList.add('hidden');
+
+        const curOpacity = layer.opacity !== undefined ? layer.opacity : 100;
+        document.getElementById('layerOpacityRange').value = curOpacity;
+        document.getElementById('layerOpacityLabel').innerText = curOpacity + '%';
+
+        document.getElementById('layerRotation').value = layer.rotation || 0;
+        document.getElementById('layerRotationRange').value = layer.rotation || 0;
+
+        if (layer.type === 'text') {
+            document.getElementById('inspectorTitle').innerText = '📝 文字プロパティ (拡大ルビ付き)';
+            textInspector.classList.remove('hidden');
+            document.getElementById('textContent').value = layer.text;
+            document.getElementById('fontFamily').value = layer.font;
+            document.getElementById('textSize').value = layer.size;
+            document.getElementById('textAlign').value = layer.align;
+            document.getElementById('textCurve').value = layer.curve;
+            document.getElementById('innerColor').value = layer.innerColor;
+            document.getElementById('innerWidth').value = layer.innerWidth;
+            document.getElementById('outerColor').value = layer.outerColor;
+            document.getElementById('outerWidth').value = layer.outerWidth;
+            document.getElementById('shadowColor').value = layer.shadowColor;
+            document.getElementById('shadowBlur').value = layer.shadowBlur;
+            updateToggleState();
+            renderTextColorsPickers();
+        } else if (layer.type === 'image') {
+            document.getElementById('inspectorTitle').innerText = '🖼️ 画像プロパティ (●ルビ拡大付き)';
+            imageInspector.classList.remove('hidden');
+            document.getElementById('imgScale').value = layer.scale;
+            document.getElementById('imgScaleLabel').innerText = layer.scale.toFixed(2) + 'x';
+            document.getElementById('imgFilter').value = layer.filter;
+            const fOp = layer.filterOpacity !== undefined ? layer.filterOpacity : 100;
+            document.getElementById('imgFilterOpacity').value = fOp;
+            document.getElementById('imgFilterOpacityLabel').innerText = fOp + '%';
+            document.getElementById('imgBorderColor').value = layer.borderColor;
+            document.getElementById('imgBorderWidth').value = layer.borderWidth;
+            document.getElementById('imgBlur').value = layer.blur;
+            document.getElementById('imgBrightness').value = layer.brightness;
+        } else if (layer.type === 'shape') {
+            document.getElementById('inspectorTitle').innerText = '🔷 図形プロパティ (●頂点ルビ)';
+            shapeInspector.classList.remove('hidden');
+            document.getElementById('shapeType').value = layer.shapeType;
+            document.getElementById('shapeW').value = layer.w;
+            document.getElementById('shapeH').value = layer.h;
+            document.getElementById('shapeCornerRound').value = layer.cornerRound || 0;
+            document.getElementById('shapeStrokeColor').value = layer.strokeColor;
+            document.getElementById('shapeStrokeWidth').value = layer.strokeWidth;
+            renderShapeColorsPickers();
+        } else if (layer.type === 'mosaic') {
+            document.getElementById('inspectorTitle').innerText = '🟩 モザイクプロパティ (●頂点ルビ)';
+            mosaicInspector.classList.remove('hidden');
+            document.getElementById('mosaicShape').value = layer.shape;
+            document.getElementById('mosaicW').value = layer.w;
+            document.getElementById('mosaicH').value = layer.h;
+            document.getElementById('mosaicTileSize').value = layer.tileSize;
+        }
+
+        render();
+    }
+
+    function renderLayerList() {
+        const layerList = document.getElementById('layerList');
+        layerList.innerHTML = '';
+        [...layers].reverse().forEach(layer => {
+            const item = document.createElement('div');
+            item.className = `layer-item ${activeLayer && activeLayer.id === layer.id ? 'active' : ''}`;
+            const opVal = layer.opacity !== undefined ? layer.opacity : 100;
+            item.innerHTML = `<span>${layer.name}</span><span class="text-[10px] text-gray-500">${layer.type} (${opVal}%)</span>`;
+            item.onclick = () => selectLayer(layer);
+            layerList.appendChild(item);
+        });
+    }
+
+    document.getElementById('layerOpacityRange').oninput = (e) => {
+        if (!activeLayer) return;
+        activeLayer.opacity = parseInt(e.target.value);
+        document.getElementById('layerOpacityLabel').innerText = activeLayer.opacity + '%';
+        renderLayerList();
+        render();
+    };
+
+    document.getElementById('layerRotation').oninput = (e) => { if (activeLayer) { activeLayer.rotation = parseInt(e.target.value); document.getElementById('layerRotationRange').value = activeLayer.rotation; render(); } };
+    document.getElementById('layerRotationRange').oninput = (e) => { if (activeLayer) { activeLayer.rotation = parseInt(e.target.value); document.getElementById('layerRotation').value = activeLayer.rotation; render(); } };
+
+    function updateTextLayer() {
+        if (!activeLayer || activeLayer.type !== 'text') return;
+        activeLayer.text = document.getElementById('textContent').value;
+        activeLayer.font = document.getElementById('fontFamily').value;
+        activeLayer.size = parseInt(document.getElementById('textSize').value) || 40;
+        activeLayer.align = document.getElementById('textAlign').value;
+        activeLayer.curve = parseInt(document.getElementById('textCurve').value);
+        activeLayer.innerColor = document.getElementById('innerColor').value;
+        activeLayer.innerWidth = parseInt(document.getElementById('innerWidth').value);
+        activeLayer.outerColor = document.getElementById('outerColor').value;
+        activeLayer.outerWidth = parseInt(document.getElementById('outerWidth').value);
+        activeLayer.shadowColor = document.getElementById('shadowColor').value;
+        activeLayer.shadowBlur = parseInt(document.getElementById('shadowBlur').value);
+        render();
+    }
+    ['textContent', 'fontFamily', 'textSize', 'textAlign', 'textCurve', 'innerColor', 'innerWidth', 'outerColor', 'outerWidth', 'shadowColor', 'shadowBlur'].forEach(id => {
+        document.getElementById(id).oninput = updateTextLayer;
+    });
+
+    function renderTextColorsPickers() {
+        const container = document.getElementById('textColorPickers');
+        container.innerHTML = '';
+        activeLayer.colors.forEach((col, idx) => {
+            const input = document.createElement('input'); input.type = 'color'; input.value = col; input.className = 'w-5 h-5 rounded cursor-pointer bg-transparent';
+            input.oninput = (e) => { activeLayer.colors[idx] = e.target.value; render(); };
+            container.appendChild(input);
+            if (activeLayer.colors.length > 1) {
+                const del = document.createElement('span'); del.innerText = '×'; del.className = 'text-xs text-red-400 cursor-pointer mr-1 font-bold';
+                del.onclick = () => { activeLayer.colors.splice(idx, 1); renderTextColorsPickers(); render(); };
+                container.appendChild(del);
+            }
+        });
+    }
+    document.getElementById('addTextColorBtn').onclick = () => { if (activeLayer && activeLayer.colors) { activeLayer.colors.push('#ffffff'); renderTextColorsPickers(); render(); } };
+
+    function updateImageLayer() {
+        if (!activeLayer || activeLayer.type !== 'image') return;
+        activeLayer.scale = parseFloat(document.getElementById('imgScale').value);
+        document.getElementById('imgScaleLabel').innerText = activeLayer.scale.toFixed(2) + 'x';
+        activeLayer.filter = document.getElementById('imgFilter').value;
+        activeLayer.filterOpacity = parseInt(document.getElementById('imgFilterOpacity').value);
+        document.getElementById('imgFilterOpacityLabel').innerText = activeLayer.filterOpacity + '%';
+        activeLayer.borderColor = document.getElementById('imgBorderColor').value;
+        activeLayer.borderWidth = parseInt(document.getElementById('imgBorderWidth').value);
+        activeLayer.blur = parseInt(document.getElementById('imgBlur').value);
+        activeLayer.brightness = parseInt(document.getElementById('imgBrightness').value);
+        render();
+    }
+    ['imgScale', 'imgFilter', 'imgFilterOpacity', 'imgBorderColor', 'imgBorderWidth', 'imgBlur', 'imgBrightness'].forEach(id => {
+        document.getElementById(id).oninput = updateImageLayer;
+    });
+
+    document.getElementById('shapeType').onchange = (e) => {
+        if (!activeLayer || activeLayer.type !== 'shape') return;
+        activeLayer.shapeType = e.target.value;
+        activeLayer.rubyNodes = createDefaultRubyNodes(activeLayer.shapeType, activeLayer.w, activeLayer.h);
+        render();
+    };
+
+    function updateShapeSizeAndStyle() {
+        if (!activeLayer || activeLayer.type !== 'shape') return;
+        const newW = parseInt(document.getElementById('shapeW').value) || 100;
+        const newH = parseInt(document.getElementById('shapeH').value) || 100;
+        const scaleX = newW / (activeLayer.w || 1);
+        const scaleY = newH / (activeLayer.h || 1);
+        activeLayer.rubyNodes.forEach(node => {
+            node.vx *= scaleX;
+            node.vy *= scaleY;
+        });
+        activeLayer.w = newW;
+        activeLayer.h = newH;
+        activeLayer.cornerRound = parseInt(document.getElementById('shapeCornerRound').value) || 0;
+        activeLayer.strokeColor = document.getElementById('shapeStrokeColor').value;
+        activeLayer.strokeWidth = parseInt(document.getElementById('shapeStrokeWidth').value) || 0;
+        render();
+    }
+    ['shapeW', 'shapeH', 'shapeCornerRound', 'shapeStrokeColor', 'shapeStrokeWidth'].forEach(id => {
+        document.getElementById(id).oninput = updateShapeSizeAndStyle;
+    });
+
+    document.getElementById('resetRubyShapeBtn').onclick = () => {
+        if (!activeLayer || activeLayer.type !== 'shape') return;
+        activeLayer.rubyNodes = createDefaultRubyNodes(activeLayer.shapeType, activeLayer.w, activeLayer.h);
+        activeLayer.cornerRound = 0;
+        document.getElementById('shapeCornerRound').value = 0;
+        render();
+    };
+
+    function renderShapeColorsPickers() {
+        const container = document.getElementById('shapeColorsPickers');
+        container.innerHTML = '';
+        activeLayer.colors.forEach((col, idx) => {
+            const input = document.createElement('input'); input.type = 'color'; input.value = col; input.className = 'w-5 h-5 rounded cursor-pointer bg-transparent';
+            input.oninput = (e) => { activeLayer.colors[idx] = e.target.value; render(); };
+            container.appendChild(input);
+            if (activeLayer.colors.length > 1) {
+                const del = document.createElement('span'); del.innerText = '×'; del.className = 'text-xs text-red-400 cursor-pointer mr-1 font-bold';
+                del.onclick = () => { activeLayer.colors.splice(idx, 1); renderShapeColorsPickers(); render(); };
+                container.appendChild(del);
+            }
+        });
+    }
+    document.getElementById('addShapeColorBtn').onclick = () => { if (activeLayer && activeLayer.colors) { activeLayer.colors.push('#ffffff'); renderShapeColorsPickers(); render(); } };
+
+    document.getElementById('mosaicShape').onchange = (e) => {
+        if (!activeLayer || activeLayer.type !== 'mosaic') return;
+        activeLayer.shape = e.target.value;
+        activeLayer.rubyNodes = createDefaultRubyNodes(activeLayer.shape, activeLayer.w, activeLayer.h);
+        render();
+    };
+
+    function updateMosaicLayer() {
+        if (!activeLayer || activeLayer.type !== 'mosaic') return;
+        const newW = parseInt(document.getElementById('mosaicW').value) || 100;
+        const newH = parseInt(document.getElementById('mosaicH').value) || 100;
+        const scaleX = newW / (activeLayer.w || 1);
+        const scaleY = newH / (activeLayer.h || 1);
+        if (activeLayer.rubyNodes) {
+            activeLayer.rubyNodes.forEach(node => {
+                node.vx *= scaleX;
+                node.vy *= scaleY;
+            });
+        }
+        activeLayer.w = newW;
+        activeLayer.h = newH;
+        activeLayer.tileSize = parseInt(document.getElementById('mosaicTileSize').value);
+        render();
+    }
+    ['mosaicW', 'mosaicH', 'mosaicTileSize'].forEach(id => {
+        document.getElementById(id).oninput = updateMosaicLayer;
+    });
+
+    document.getElementById('resetRubyMosaicBtn').onclick = () => {
+        if (!activeLayer || activeLayer.type !== 'mosaic') return;
+        activeLayer.rubyNodes = createDefaultRubyNodes(activeLayer.shape, activeLayer.w, activeLayer.h);
+        render();
+    };
+
+    document.getElementById('deleteLayerBtn').onclick = () => {
+        if (!activeLayer) return;
+        layers = layers.filter(l => l.id !== activeLayer.id);
+        selectLayer(null);
+    };
+
+    // --- 🖱️ キャンバス上でのドラッグ移動 ＆ ルビハンドル操作（●頂点・テキスト拡大・画像拡大） ---
+    let dragMode = null; // 'layer' | 'vertex' | 'textScale' | 'imageScale'
+    let activeNodeIndex = -1;
+    let dragOffset = { x: 0, y: 0 };
+    let initialScaleDist = 1;
+    let initialTextSize = 80;
+    let initialImgScale = 1.0;
+
+    function getCanvasCoords(e) {
+        const rect = canvas.getBoundingClientRect();
+        return {
+            x: (e.clientX - rect.left) * (canvas.width / rect.width),
+            y: (e.clientY - rect.top) * (canvas.height / rect.height)
+        };
+    }
+
+    function toLocalCoords(layer, wx, wy) {
+        const dx = wx - layer.x;
+        const dy = wy - layer.y;
+        const rad = -((layer.rotation || 0) * Math.PI) / 180;
+        return {
+            lx: dx * Math.cos(rad) - dy * Math.sin(rad),
+            ly: dx * Math.sin(rad) + dy * Math.cos(rad)
+        };
+    }
+
+    function getTextBounds(layer) {
+        ctx.save();
+        const styleStr = `${layer.isBold ? 'bold ' : ''}${layer.isItalic ? 'italic ' : ''}`;
+        ctx.font = `${styleStr}${layer.size}px ${layer.font}`;
+        const lines = layer.text.split('\n');
+        let maxW = 60;
+        lines.forEach(line => {
+            const w = ctx.measureText(line).width;
+            if (w > maxW) maxW = w;
+        });
+        ctx.restore();
+        const totalH = Math.max(40, lines.length * layer.size * 1.2);
+        return { hw: maxW / 2 + 16, hh: totalH / 2 + 12 };
+    }
+
+    function getRubyHandles(layer) {
+        if (!layer) return [];
+        if ((layer.type === 'shape' || layer.type === 'mosaic') && layer.rubyNodes) {
+            return layer.rubyNodes.map((p, i) => ({
+                kind: 'vertex',
+                index: i,
+                lx: p.vx,
+                ly: p.vy
+            }));
+        }
+        if (layer.type === 'text') {
+            const { hw, hh } = getTextBounds(layer);
+            return [
+                { kind: 'textScale', index: 0, lx: -hw, ly: -hh },
+                { kind: 'textScale', index: 1, lx:  hw, ly: -hh },
+                { kind: 'textScale', index: 2, lx:  hw, ly:  hh },
+                { kind: 'textScale', index: 3, lx: -hw, ly:  hh }
+            ];
+        }
+        if (layer.type === 'image' && layer.img) {
+            const hw = (layer.img.width * layer.scale) / 2;
+            const hh = (layer.img.height * layer.scale) / 2;
+            return [
+                { kind: 'imageScale', index: 0, lx: -hw, ly: -hh },
+                { kind: 'imageScale', index: 1, lx:  hw, ly: -hh },
+                { kind: 'imageScale', index: 2, lx:  hw, ly:  hh },
+                { kind: 'imageScale', index: 3, lx: -hw, ly:  hh }
+            ];
+        }
+        return [];
+    }
+
+    canvas.onmousedown = (e) => {
+        const { x, y } = getCanvasCoords(e);
+
+        if (activeLayer) {
+            const { lx, ly } = toLocalCoords(activeLayer, x, y);
+            const handles = getRubyHandles(activeLayer);
+            for (const h of handles) {
+                if (Math.hypot(lx - h.lx, ly - h.ly) <= 18) {
+                    dragMode = h.kind;
+                    activeNodeIndex = h.index;
+                    if (h.kind === 'textScale') {
+                        initialScaleDist = Math.max(10, Math.hypot(lx, ly));
+                        initialTextSize = activeLayer.size;
+                    } else if (h.kind === 'imageScale') {
+                        initialScaleDist = Math.max(10, Math.hypot(lx, ly));
+                        initialImgScale = activeLayer.scale;
+                    }
+                    return;
+                }
+            }
+        }
+
+        for (let i = layers.length - 1; i >= 0; i--) {
+            const layer = layers[i];
+            let hitRadius = 150;
+            if (layer.type === 'shape' || layer.type === 'mosaic') {
+                hitRadius = Math.max(layer.w, layer.h) * 0.55;
+            } else if (layer.type === 'image' && layer.img) {
+                hitRadius = Math.max(layer.img.width * layer.scale, layer.img.height * layer.scale) * 0.55;
+            }
+            const dist = Math.hypot(x - layer.x, y - layer.y);
+            if (dist < hitRadius) {
+                selectLayer(layer);
+                dragMode = 'layer';
+                dragOffset = { x: x - layer.x, y: y - layer.y };
+                return;
+            }
+        }
+        selectLayer(null);
+    };
+
+    canvas.onmousemove = (e) => {
+        const { x, y } = getCanvasCoords(e);
+
+        if (dragMode && activeLayer) {
+            if (dragMode === 'layer') {
+                activeLayer.x = x - dragOffset.x;
+                activeLayer.y = y - dragOffset.y;
+                render();
+            } else if (dragMode === 'vertex' && (activeLayer.type === 'shape' || activeLayer.type === 'mosaic')) {
+                const { lx, ly } = toLocalCoords(activeLayer, x, y);
+                activeLayer.rubyNodes[activeNodeIndex].vx = lx;
+                activeLayer.rubyNodes[activeNodeIndex].vy = ly;
+                render();
+            } else if (dragMode === 'textScale' && activeLayer.type === 'text') {
+                const { lx, ly } = toLocalCoords(activeLayer, x, y);
+                const curDist = Math.max(10, Math.hypot(lx, ly));
+                const ratio = curDist / initialScaleDist;
+                const newSize = Math.min(400, Math.max(12, Math.round(initialTextSize * ratio)));
+                activeLayer.size = newSize;
+                document.getElementById('textSize').value = newSize;
+                render();
+            } else if (dragMode === 'imageScale' && activeLayer.type === 'image') {
+                const { lx, ly } = toLocalCoords(activeLayer, x, y);
+                const curDist = Math.max(10, Math.hypot(lx, ly));
+                const ratio = curDist / initialScaleDist;
+                const newScale = Math.min(3.0, Math.max(0.1, Number((initialImgScale * ratio).toFixed(2))));
+                activeLayer.scale = newScale;
+                document.getElementById('imgScale').value = newScale;
+                document.getElementById('imgScaleLabel').innerText = newScale.toFixed(2) + 'x';
+                render();
+            }
+            return;
+        }
+
+        if (activeLayer) {
+            const { lx, ly } = toLocalCoords(activeLayer, x, y);
+            const handles = getRubyHandles(activeLayer);
+            const overHandle = handles.some(h => Math.hypot(lx - h.lx, ly - h.ly) <= 18);
+            canvas.style.cursor = overHandle ? 'nwse-resize' : 'grab';
+        } else {
+            canvas.style.cursor = 'grab';
+        }
+    };
+
+    canvas.ondblclick = (e) => {
+        if (!activeLayer || (activeLayer.type !== 'shape' && activeLayer.type !== 'mosaic')) return;
+        const { x, y } = getCanvasCoords(e);
+        const { lx, ly } = toLocalCoords(activeLayer, x, y);
+        const handles = getRubyHandles(activeLayer);
+        const baseType = activeLayer.type === 'shape' ? activeLayer.shapeType : activeLayer.shape;
+        const defaults = createDefaultRubyNodes(baseType, activeLayer.w, activeLayer.h);
+
+        for (const h of handles) {
+            if (Math.hypot(lx - h.lx, ly - h.ly) <= 20 && defaults[h.index]) {
+                activeLayer.rubyNodes[h.index].vx = defaults[h.index].vx;
+                activeLayer.rubyNodes[h.index].vy = defaults[h.index].vy;
+                render();
+                break;
+            }
+        }
+    };
+
+    canvas.onmouseup = () => { dragMode = null; activeNodeIndex = -1; };
+    canvas.onmouseleave = () => { dragMode = null; activeNodeIndex = -1; };
+
+    function drawRainbowMask(drawAction, width, height) {
+        const rainCanvas = document.createElement('canvas');
+        rainCanvas.width = width; rainCanvas.height = height;
+        const rCtx = rainCanvas.getContext('2d');
+
+        const grad = rCtx.createLinearGradient(0, 0, width, height);
+        grad.addColorStop(0, '#ff0000');
+        grad.addColorStop(0.16, '#ff7f00');
+        grad.addColorStop(0.33, '#ffff00');
+        grad.addColorStop(0.5, '#00ff00');
+        grad.addColorStop(0.66, '#0000ff');
+        grad.addColorStop(0.83, '#4b0082');
+        grad.addColorStop(1, '#9400d3');
+
+        rCtx.fillStyle = grad;
+        rCtx.fillRect(0, 0, width, height);
+        rCtx.globalCompositeOperation = 'destination-in';
+        drawAction(rCtx);
+
+        return rainCanvas;
+    }
+
+    // --- ✨ フィルター不透明度ブレンド描画ヘルパー（元画像 + フィルター加工済みを指定%で合成） ---
+    function drawImageWithFilterOpacity(targetCtx, imgSource, dx, dy, dw, dh, blurVal, brightVal, filterType, filterOpacityPct) {
+        const fAlpha = Math.max(0, Math.min(1, (filterOpacityPct !== undefined ? filterOpacityPct : 100) / 100));
+        const baseFilterStr = `blur(${blurVal}px) brightness(${brightVal}%)`;
+
+        if (filterType === 'none' || fAlpha <= 0) {
+            targetCtx.save();
+            targetCtx.filter = baseFilterStr;
+            targetCtx.drawImage(imgSource, dx, dy, dw, dh);
+            targetCtx.restore();
+            return;
+        }
+
+        if (fAlpha < 1.0) {
+            targetCtx.save();
+            targetCtx.filter = baseFilterStr;
+            targetCtx.drawImage(imgSource, dx, dy, dw, dh);
+            targetCtx.restore();
+        }
+
+        targetCtx.save();
+        targetCtx.globalAlpha = targetCtx.globalAlpha * fAlpha;
+        if (filterType === 'rainbow') {
+            targetCtx.filter = baseFilterStr;
+            const rain = drawRainbowMask((rCtx) => {
+                rCtx.drawImage(imgSource, 0, 0, dw, dh);
+            }, dw, dh);
+            targetCtx.drawImage(rain, dx, dy);
+        } else {
+            targetCtx.filter = `${baseFilterStr} ${filterMap[filterType] || ''}`;
+            targetCtx.drawImage(imgSource, dx, dy, dw, dh);
+        }
+        targetCtx.restore();
+    }
+
+    // --- 💎 ●頂点ルビ多角形パス描画ヘルパー（図形・モザイク共通） ---
+    function traceRubyPolygonPath(targetCtx, layer) {
+        const nodes = layer.rubyNodes;
+        if (!nodes || nodes.length === 0) return;
+        const n = nodes.length;
+        const round = layer.cornerRound || 0;
+
+        targetCtx.beginPath();
+        if (round > 0) {
+            for (let i = 0; i < n; i++) {
+                const prev = nodes[(i - 1 + n) % n];
+                const curr = nodes[i];
+                const next = nodes[(i + 1) % n];
+
+                const v1x = prev.vx - curr.vx, v1y = prev.vy - curr.vy;
+                const v2x = next.vx - curr.vx, v2y = next.vy - curr.vy;
+                const len1 = Math.hypot(v1x, v1y) || 1;
+                const len2 = Math.hypot(v2x, v2y) || 1;
+                const r1 = Math.min(round, len1 * 0.45);
+                const r2 = Math.min(round, len2 * 0.45);
+
+                const sx = curr.vx + (v1x / len1) * r1;
+                const sy = curr.vy + (v1y / len1) * r1;
+                const ex = curr.vx + (v2x / len2) * r2;
+                const ey = curr.vy + (v2y / len2) * r2;
+
+                if (i === 0) targetCtx.moveTo(sx, sy);
+                else targetCtx.lineTo(sx, sy);
+                targetCtx.quadraticCurveTo(curr.vx, curr.vy, ex, ey);
+            }
+            targetCtx.closePath();
+        } else {
+            targetCtx.moveTo(nodes[0].vx, nodes[0].vy);
+            for (let i = 1; i < n; i++) {
+                targetCtx.lineTo(nodes[i].vx, nodes[i].vy);
+            }
+            targetCtx.closePath();
+        }
+    }
+
+    function render() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        const rad = (bgGradAngle * Math.PI) / 180;
+        const x2 = canvas.width / 2 + Math.cos(rad) * canvas.width;
+        const y2 = canvas.height / 2 + Math.sin(rad) * canvas.height;
+        const grad = ctx.createLinearGradient(0, 0, x2, y2);
+        bgColors.forEach((col, i) => grad.addColorStop(i / Math.max(1, bgColors.length - 1), col));
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        if (bgImage) {
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, Math.min(1, bgOpacity / 100));
+            ctx.translate(canvas.width / 2, canvas.height / 2);
+            ctx.rotate((bgRotation * Math.PI) / 180);
+
+            drawImageWithFilterOpacity(
+                ctx,
+                bgImage,
+                -canvas.width / 2,
+                -canvas.height / 2,
+                canvas.width,
+                canvas.height,
+                bgBlur,
+                bgBrightness,
+                bgFilter,
+                bgFilterOpacity
+            );
+            ctx.restore();
+        }
+
+        layers.forEach(layer => {
+            ctx.save();
+            const layerAlpha = layer.opacity !== undefined ? Math.max(0, Math.min(1, layer.opacity / 100)) : 1.0;
+            ctx.globalAlpha = layerAlpha;
+            ctx.translate(layer.x, layer.y);
+            ctx.rotate(((layer.rotation || 0) * Math.PI) / 180);
+
+            if (layer.type === 'shape') {
+                ctx.lineWidth = layer.strokeWidth;
+                ctx.strokeStyle = layer.strokeColor;
+                ctx.lineJoin = 'round';
+
+                let shapeFill = layer.colors[0];
+                if (layer.colors.length > 1) {
+                    const g = ctx.createLinearGradient(-layer.w / 2, 0, layer.w / 2, 0);
+                    layer.colors.forEach((c, idx) => g.addColorStop(idx / (layer.colors.length - 1), c));
+                    shapeFill = g;
+                }
+                ctx.fillStyle = shapeFill;
+
+                traceRubyPolygonPath(ctx, layer);
+                ctx.fill();
+                if (layer.strokeWidth > 0) {
+                    ctx.stroke();
+                }
+
+                if (activeLayer && activeLayer.id === layer.id) {
+                    ctx.globalAlpha = 1.0;
+                    ctx.setLineDash([4, 4]);
+                    ctx.strokeStyle = '#34d399';
+                    ctx.lineWidth = 1.5;
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+
+                    getRubyHandles(layer).forEach(h => {
+                        ctx.beginPath();
+                        ctx.arc(h.lx, h.ly, 9, 0, Math.PI * 2);
+                        ctx.fillStyle = '#10b981';
+                        ctx.fill();
+                        ctx.lineWidth = 2.5;
+                        ctx.strokeStyle = '#ffffff';
+                        ctx.stroke();
+                    });
+                }
+            }
+            else if (layer.type === 'image') {
+                const w = layer.img.width * layer.scale;
+                const h = layer.img.height * layer.scale;
+
+                if (layer.borderWidth > 0) {
+                    ctx.lineWidth = layer.borderWidth;
+                    ctx.strokeStyle = layer.borderColor;
+                    ctx.strokeRect(-w / 2, -h / 2, w, h);
+                }
+
+                drawImageWithFilterOpacity(
+                    ctx,
+                    layer.img,
+                    -w / 2,
+                    -h / 2,
+                    w,
+                    h,
+                    layer.blur,
+                    layer.brightness,
+                    layer.filter,
+                    layer.filterOpacity
+                );
+
+                // サブ画像選択時：四隅に●ルビ拡大ハンドル（水色●）を描画
+                if (activeLayer && activeLayer.id === layer.id) {
+                    ctx.globalAlpha = 1.0;
+                    ctx.strokeStyle = '#38bdf8';
+                    ctx.lineWidth = 2;
+                    ctx.setLineDash([6, 6]);
+                    ctx.strokeRect(-w / 2, -h / 2, w, h);
+                    ctx.setLineDash([]);
+
+                    getRubyHandles(layer).forEach(h => {
+                        ctx.beginPath();
+                        ctx.arc(h.lx, h.ly, 8, 0, Math.PI * 2);
+                        ctx.fillStyle = '#0ea5e9';
+                        ctx.fill();
+                        ctx.lineWidth = 2;
+                        ctx.strokeStyle = '#ffffff';
+                        ctx.stroke();
+                    });
+                }
+            }
+            else if (layer.type === 'text') {
+                const styleStr = `${layer.isBold ? 'bold ' : ''}${layer.isItalic ? 'italic ' : ''}`;
+                ctx.font = `${styleStr}${layer.size}px ${layer.font}`;
+                ctx.textAlign = layer.align;
+                ctx.textBaseline = 'middle';
+                ctx.lineJoin = 'round';
+
+                let textFill = layer.colors[0];
+                if (layer.colors.length > 1) {
+                    const g = ctx.createLinearGradient(-200, 0, 200, 0);
+                    layer.colors.forEach((c, idx) => g.addColorStop(idx / (layer.colors.length - 1), c));
+                    textFill = g;
+                }
+
+                const lines = layer.text.split('\n');
+                const lineHeight = layer.size * 1.2;
+                const startY = -((lines.length - 1) * lineHeight) / 2;
+
+                lines.forEach((line, idx) => {
+                    const curY = startY + (idx * lineHeight);
+                    if (layer.shadowBlur > 0) { ctx.shadowColor = layer.shadowColor; ctx.shadowBlur = layer.shadowBlur; }
+                    if (layer.outerWidth > 0) { ctx.strokeStyle = layer.outerColor; ctx.lineWidth = layer.innerWidth + layer.outerWidth * 2; ctx.strokeText(line, 0, curY); ctx.shadowBlur = 0; }
+                    if (layer.innerWidth > 0) { ctx.strokeStyle = layer.innerColor; ctx.lineWidth = layer.innerWidth; ctx.strokeText(line, 0, curY); ctx.shadowBlur = 0; }
+                    ctx.fillStyle = textFill;
+                    ctx.fillText(line, 0, curY);
+
+                    const textWidth = ctx.measureText(line).width;
+                    let lineX = -textWidth / 2;
+                    if (layer.align === 'left') lineX = 0;
+                    if (layer.align === 'right') lineX = -textWidth;
+
+                    if (layer.isUnderline) {
+                        ctx.beginPath();
+                        ctx.strokeStyle = textFill;
+                        ctx.lineWidth = Math.max(2, layer.size / 15);
+                        ctx.moveTo(lineX, curY + layer.size / 2);
+                        ctx.lineTo(lineX + textWidth, curY + layer.size / 2);
+                        ctx.stroke();
+                    }
+                    if (layer.isStrike) {
+                        ctx.beginPath();
+                        ctx.strokeStyle = textFill;
+                        ctx.lineWidth = Math.max(2, layer.size / 15);
+                        ctx.moveTo(lineX, curY);
+                        ctx.lineTo(lineX + textWidth, curY);
+                        ctx.stroke();
+                    }
+                });
+
+                if (activeLayer && activeLayer.id === layer.id) {
+                    ctx.globalAlpha = 1.0;
+                    const { hw, hh } = getTextBounds(layer);
+                    ctx.strokeStyle = '#38bdf8';
+                    ctx.lineWidth = 2;
+                    ctx.setLineDash([5, 5]);
+                    ctx.strokeRect(-hw, -hh, hw * 2, hh * 2);
+                    ctx.setLineDash([]);
+
+                    getRubyHandles(layer).forEach(h => {
+                        ctx.beginPath();
+                        ctx.arc(h.lx, h.ly, 8, 0, Math.PI * 2);
+                        ctx.fillStyle = '#0ea5e9';
+                        ctx.fill();
+                        ctx.lineWidth = 2;
+                        ctx.strokeStyle = '#ffffff';
+                        ctx.stroke();
+                    });
+                }
+            }
+            else if (layer.type === 'mosaic') {
+                traceRubyPolygonPath(ctx, layer);
+                ctx.clip();
+
+                const nodes = layer.rubyNodes || createDefaultRubyNodes('rect', layer.w, layer.h);
+                let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+                nodes.forEach(n => {
+                    if (n.vx < minX) minX = n.vx;
+                    if (n.vx > maxX) maxX = n.vx;
+                    if (n.vy < minY) minY = n.vy;
+                    if (n.vy > maxY) maxY = n.vy;
+                });
+
+                const worldMinX = Math.max(0, Math.floor(layer.x + minX));
+                const worldMinY = Math.max(0, Math.floor(layer.y + minY));
+                const worldW = Math.min(canvas.width - worldMinX, Math.max(10, Math.ceil(maxX - minX)));
+                const worldH = Math.min(canvas.height - worldMinY, Math.max(10, Math.ceil(maxY - minY)));
+
+                try {
+                    const imgData = ctx.getImageData(worldMinX, worldMinY, worldW, worldH);
+                    const size = layer.tileSize;
+                    for (let py = 0; py < worldH; py += size) {
+                        for (let px = 0; px < worldW; px += size) {
+                            const p = (py * worldW + px) * 4;
+                            ctx.fillStyle = `rgb(${imgData.data[p]},${imgData.data[p+1]},${imgData.data[p+2]})`;
+                            const localDrawX = (worldMinX - layer.x) + px;
+                            const localDrawY = (worldMinY - layer.y) + py;
+                            ctx.fillRect(localDrawX, localDrawY, size, size);
+                        }
+                    }
+                } catch(e) {}
+
+                ctx.restore();
+                ctx.save();
+                ctx.translate(layer.x, layer.y);
+                ctx.rotate(((layer.rotation || 0) * Math.PI) / 180);
+
+                if (activeLayer && activeLayer.id === layer.id) {
+                    ctx.globalAlpha = 1.0;
+                    traceRubyPolygonPath(ctx, layer);
+                    ctx.setLineDash([4, 4]);
+                    ctx.strokeStyle = '#34d399';
+                    ctx.lineWidth = 2;
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+
+                    getRubyHandles(layer).forEach(h => {
+                        ctx.beginPath();
+                        ctx.arc(h.lx, h.ly, 9, 0, Math.PI * 2);
+                        ctx.fillStyle = '#10b981';
+                        ctx.fill();
+                        ctx.lineWidth = 2.5;
+                        ctx.strokeStyle = '#ffffff';
+                        ctx.stroke();
+                    });
+                }
+            }
+
+            ctx.restore();
+        });
+    }
+
+    document.getElementById('exportPngBtn').onclick = () => {
+        const prev = activeLayer;
+        activeLayer = null;
+        render();
+        const a = document.createElement('a');
+        a.href = canvas.toDataURL('image/png');
+        a.download = `yujitsu_thumbnail_pro_${Date.now()}.png`;
+        a.click();
+        activeLayer = prev;
+        render();
+    };
+
+    render();
+</script>
+</body>
+</html>
